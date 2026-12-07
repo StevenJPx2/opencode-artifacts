@@ -69,10 +69,14 @@ addEventListener("load", async () => {
     steps.viaMenu = { items: menu.querySelectorAll(".artifact-choice-item").length, height: menu.getBoundingClientRect().height, scrolls: menu.scrollHeight > menu.clientHeight }
     via.open = false; await settle()
 
-    const minimum = filters[4].querySelector("input")
-    type(minimum, "1,500")
+    // The amount slider's minimum thumb, moved as a reader's drag or arrow keys would.
+    const slider = filters[4].querySelector("ui-slider")
+    const [minimum] = slider.querySelectorAll("input[type=range]")
+    const slide = (input, value) => { input.value = value; input.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true })); input.dispatchEvent(new doc.defaultView.Event("change", { bubbles: true })) }
+    steps.slider = { thumbs: slider.querySelectorAll("ui-slider-thumb").length, shown: slider.querySelector(".artifact-slider-value").textContent }
+    slide(minimum, "1500"); await settle()
     steps.minimum = { count: count(), smallest: Math.min(...column(4).map((value) => Number(value.replaceAll(",", "")))) }
-    type(minimum, "")
+    slide(minimum, minimum.min); await settle()
 
     const groupBy = $(".artifact-grid-bar ui-select")
     steps.groupOptions = [...groupBy.querySelectorAll(".artifact-choice-text")].map((item) => item.textContent)
@@ -128,6 +132,7 @@ describe("interactive tables", () => {
     expect(steps.dates).toEqual({ count: "3 of 30 rows", dates: ["11-10", "11-11", "11-12"] })
     expect(steps.viaMenu.items).toBe(12)
     expect(steps.viaMenu.height).toBeLessThanOrEqual(320)
+    expect(steps.slider).toEqual({ thumbs: 2, shown: "0 – 1,975" })
     expect(steps.minimum.count).toBe(rows.filter((row) => Number(row.amount.replaceAll(",", "")) >= 1500).length + " of 30 rows")
     expect(steps.minimum.smallest).toBeGreaterThanOrEqual(1500)
     expect(steps.groupOptions).toEqual(["no grouping", "group by Status", "group by Via"])

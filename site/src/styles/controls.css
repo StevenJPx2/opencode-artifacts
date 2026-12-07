@@ -373,7 +373,10 @@ input.artifact-number-input {
   width: min(16rem, 100%);
   vertical-align: middle;
 }
+/* Room for half a thumb at each end, so thumbs at the ends stay inside the control. */
 .artifact-slider-control {
+  box-sizing: border-box;
+  padding: 0 0.45rem;
   display: flex;
   align-items: center;
   flex: 1;

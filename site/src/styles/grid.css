@@ -107,6 +107,16 @@ th[aria-sort="descending"] .artifact-grid-sort-mark {
   display: flex;
   width: 100%;
 }
+.artifact-grid-filters .artifact-range-slider {
+  width: 100%;
+  min-width: 20ch;
+  height: var(--a-control-height);
+  gap: 1ch;
+}
+.artifact-grid-filters .artifact-range-slider .artifact-slider-value {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
 .artifact-grid-range {
   display: flex;
   gap: 0.3rem;

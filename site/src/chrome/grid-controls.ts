@@ -1,5 +1,7 @@
 import { createChoice } from "./controls/choice.ts"
 import { createDateRange } from "./controls/date-field.ts"
+import { createRangeSlider } from "./controls/slider.ts"
+import { parseNumber } from "./column-types.ts"
 import { appendAll, button, el, searchInput } from "./controls/dom.ts"
 import type { Grid, GridColumn, RangeFilter } from "./grid-model.ts"
 
@@ -62,6 +64,31 @@ function categoryCell(grid: Grid, column: GridColumn): Control {
   return { element: cell, update }
 }
 
+// The finest step the column's numbers need: 1 for whole numbers, 0.1 for one decimal place…
+function stepFor(values: readonly string[]): number {
+  const places = Math.max(0, ...values.map((value) => /\.(\d+)/.exec(value)?.[1]?.length ?? 0))
+  return 10 ** -Math.min(places, 6)
+}
+
+// A two-thumb slider across the column's smallest to largest number; undefined when every row has
+// the same number, leaving nothing to narrow. At both ends it filters nothing.
+function numberSlider(grid: Grid, column: GridColumn): HTMLElement | undefined {
+  const numbers = column.values.map(parseNumber).filter((value) => value !== undefined)
+  const min = Math.min(...numbers)
+  const max = Math.max(...numbers)
+  if (!(min < max)) return undefined
+  return createRangeSlider({
+    label: column.label,
+    min,
+    max,
+    step: stepFor(column.values),
+    onChange: ([low, high]) =>
+      grid
+        .getColumn(column.id)
+        ?.setFilterValue(low <= min && high >= max ? undefined : ([String(low), String(high)] satisfies RangeFilter)),
+  })
+}
+
 function rangeCell(grid: Grid, column: GridColumn): Control {
   const cell = el("td", "")
   const fields = el("div", "artifact-grid-range")
@@ -81,11 +108,14 @@ function rangeCell(grid: Grid, column: GridColumn): Control {
       }),
     )
   } else {
-    appendAll(
-      fields,
-      searchInput(column.label + " " + low, low, (value) => set(0, value)),
-      searchInput(column.label + " " + high, high, (value) => set(1, value)),
-    )
+    const slider = numberSlider(grid, column)
+    if (slider) fields.appendChild(slider)
+    else
+      appendAll(
+        fields,
+        searchInput(column.label + " " + low, low, (value) => set(0, value)),
+        searchInput(column.label + " " + high, high, (value) => set(1, value)),
+      )
   }
   return { element: cell, update: () => {} }
 }
