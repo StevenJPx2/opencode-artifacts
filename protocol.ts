@@ -4,7 +4,7 @@
 export const ID_LENGTH = 6
 export const ID_HEX = `[0-9a-f]{${ID_LENGTH}}`
 const ID_PATTERN = new RegExp(`^${ID_HEX}$`)
-export const MAX_HTML_BYTES = 500_000
+export const MAX_HTML_BYTES = 2_000_000
 
 export function isValidId(value: unknown): value is string {
   return typeof value === "string" && ID_PATTERN.test(value)

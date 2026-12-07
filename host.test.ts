@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { composeContent, renderMarkdown, renderPage } from "./render/document.ts"
 import { stylesheet } from "./render/theme.ts"
-import { isValidId, securityHeaders } from "./protocol.ts"
+import { MAX_HTML_BYTES, isValidId, securityHeaders } from "./protocol.ts"
 import { ARTIFACT_HOST, HEALTH_SERVICE, handleRequest, publicArtifactUrl, routeRequest, startServer } from "./server.ts"
 import {
   artifactPath,
@@ -69,7 +69,7 @@ describe("artifact host helpers", () => {
     expect(() => validateInput("", "x")).toThrow()
     expect(() => validateInput("a".repeat(201), "x")).toThrow()
     expect(() => validateInput("x", "")).toThrow()
-    expect(() => validateInput("x", "é".repeat(250_001))).toThrow()
+    expect(() => validateInput("x", "é".repeat(MAX_HTML_BYTES / 2 + 1))).toThrow()
     expect(() => validateInput("x", "x", 0)).toThrow()
     expect(() => validateInput("x", "x", 241)).not.toThrow()
     expect(() => validateInput("x", "x", 60)).not.toThrow()
