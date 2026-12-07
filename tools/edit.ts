@@ -64,7 +64,7 @@ export const editTool = {
     validateInput(nextTitle, next.html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
 
     const expiresAt = ttlMinutes === undefined ? current.expiresAt : Date.now() + ttlMinutes * 60_000
-    const record: ArtifactRecord = { title: nextTitle, html: next.html, markdown: next.markdown, theme: next.theme, expiresAt }
+    const record: ArtifactRecord = { title: nextTitle, html: next.html, scriptHashes: next.scriptHashes, markdown: next.markdown, theme: next.theme, expiresAt }
     writeRecord(id, record)
     return { content: await artifactResult(id, record) }
   },

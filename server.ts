@@ -54,7 +54,7 @@ export function handleRequest(request: Request): Response {
   const record = readRecord(route.id)
   if (!record) return new Response("Not found", { status: 404 })
 
-  const headers = securityHeaders(record.body !== undefined)
+  const headers = securityHeaders(record.scriptHashes ?? [])
   return new Response(request.method === "HEAD" ? null : record.html, { headers })
 }
 

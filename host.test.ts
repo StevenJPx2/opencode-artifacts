@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { createHash } from "node:crypto"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { composeContent, renderMarkdown } from "./render/document.ts"
+import { composeContent, renderMarkdown, renderPage } from "./render/document.ts"
 import { stylesheet } from "./render/theme.ts"
 import { isValidId, securityHeaders } from "./protocol.ts"
 import { ARTIFACT_HOST, HEALTH_SERVICE, handleRequest, publicArtifactUrl, routeRequest, startServer } from "./server.ts"
@@ -80,8 +81,8 @@ describe("artifact host helpers", () => {
     expect(isValidRecord({ title: "x", html: "y", expiresAt: NaN })).toBe(false)
     expect(isValidRecord({ title: "", html: "y", expiresAt: Date.now() + 1000 })).toBe(false)
     expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000 })).toBe(true)
-    expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, body: "<p>b</p>", styles: "p{}" })).toBe(true)
-    expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, body: 5 })).toBe(false)
+    expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, scriptHashes: ["sha256-" + "A".repeat(43) + "="] })).toBe(true)
+    expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, scriptHashes: ["'unsafe-inline'"] })).toBe(false)
   })
 
   test("renders a titled, themed document", async () => {
@@ -129,6 +130,15 @@ describe("artifact host helpers", () => {
     await expect(composeContent({ file: markdownPath, markdown: "x" })).rejects.toThrow("not both")
   })
 
+  test("hashes the page's own scripts and never a script written in the Markdown", async () => {
+    const { html, scriptHashes } = await renderPage("# Hi\n\n<script>alert(1)</script>")
+    const scripts = Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g), (match) => match[1] ?? "")
+    const hashOf = (text: string) => "sha256-" + createHash("sha256").update(text).digest("base64")
+    expect(scripts.map(hashOf).filter((hash) => scriptHashes.includes(hash))).toHaveLength(scriptHashes.length)
+    expect(scriptHashes.length).toBe(2)
+    expect(scriptHashes).not.toContain(hashOf("alert(1)"))
+  })
+
   test("builds required security headers with quoted CSP", async () => {
     const headers = securityHeaders()
     expect(headers.get("Content-Type")).toBe("text/html; charset=utf-8")
@@ -139,7 +149,8 @@ describe("artifact host helpers", () => {
       "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     )
 
-    expect(securityHeaders(true).get("Content-Security-Policy")).toContain("script-src 'unsafe-inline' https:")
+    const hash = "sha256-" + "A".repeat(43) + "="
+    expect(securityHeaders([hash]).get("Content-Security-Policy")).toContain("script-src '" + hash + "'; connect-src 'none'")
   })
 
   test("health reports the artifact service identity", async () => {

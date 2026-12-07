@@ -36,7 +36,7 @@ function put(env: Env, id: string, body: unknown, token = TOKEN) {
 describe("artifact Worker", () => {
   test("publishes, serves with the matching CSP, and deletes", async () => {
     const env = { ARTIFACTS: memoryKV(), WRITE_TOKEN: TOKEN }
-    expect((await put(env, "abc123", { html: "<h1>hi</h1>", allowScripts: false, expiresAt: NOW + 3_600_000 })).status).toBe(204)
+    expect((await put(env, "abc123", { html: "<h1>hi</h1>", scriptHashes: [], expiresAt: NOW + 3_600_000 })).status).toBe(204)
     expect(env.ARTIFACTS.entries.get("abc123")?.expiration).toBe((NOW + 3_600_000) / 1000)
 
     const served = await handle(new Request(url("/abc123")), env)
@@ -53,16 +53,18 @@ describe("artifact Worker", () => {
     expect((await handle(new Request(url("/abc123")), env)).status).toBe(404)
   })
 
-  test("lets only HTML bodies run scripts", async () => {
+  test("lets only the published script hashes run", async () => {
     const env = { ARTIFACTS: memoryKV(), WRITE_TOKEN: TOKEN }
-    await put(env, "def456", { html: "<script>x()</script>", allowScripts: true, expiresAt: NOW + 60_000 })
+    const hash = "sha256-" + "A".repeat(43) + "="
+    await put(env, "def456", { html: "<script>x()</script>", scriptHashes: [hash], expiresAt: NOW + 60_000 })
     const served = await handle(new Request(url("/def456")), env)
-    expect(served.headers.get("content-security-policy")).toContain("script-src 'unsafe-inline' https:")
+    expect(served.headers.get("content-security-policy")).toContain("script-src '" + hash + "'; connect-src 'none'")
+    expect((await put(env, "def456", { html: "<p>x</p>", scriptHashes: ["'unsafe-inline'"], expiresAt: NOW + 60_000 })).status).toBe(400)
   })
 
   test("rejects writes without the right token", async () => {
     const env = { ARTIFACTS: memoryKV(), WRITE_TOKEN: TOKEN }
-    const body = { html: "<p>x</p>", allowScripts: false, expiresAt: NOW + 60_000 }
+    const body = { html: "<p>x</p>", scriptHashes: [], expiresAt: NOW + 60_000 }
     expect((await put(env, "abc123", body, "wrong")).status).toBe(401)
     expect((await put(env, "abc123", body, "")).status).toBe(401)
     const unauthenticated = await handle(new Request(url("/abc123"), { method: "DELETE" }), env)
@@ -73,17 +75,17 @@ describe("artifact Worker", () => {
 
   test("rejects invalid bodies, ids, and methods", async () => {
     const env = { ARTIFACTS: memoryKV(), WRITE_TOKEN: TOKEN }
-    expect((await put(env, "abc123", { html: "", allowScripts: false, expiresAt: NOW })).status).toBe(400)
-    expect((await put(env, "abc123", { html: "x".repeat(MAX_HTML_BYTES + 1), allowScripts: false, expiresAt: NOW })).status).toBe(400)
+    expect((await put(env, "abc123", { html: "", scriptHashes: [], expiresAt: NOW })).status).toBe(400)
+    expect((await put(env, "abc123", { html: "x".repeat(MAX_HTML_BYTES + 1), scriptHashes: [], expiresAt: NOW })).status).toBe(400)
     expect((await put(env, "abc123", { html: "<p>x</p>" })).status).toBe(400)
-    expect((await put(env, "nope", { html: "<p>x</p>", allowScripts: false, expiresAt: NOW })).status).toBe(404)
+    expect((await put(env, "nope", { html: "<p>x</p>", scriptHashes: [], expiresAt: NOW })).status).toBe(404)
     expect((await handle(new Request(url("/abc123"), { method: "POST" }), env)).status).toBe(405)
     expect((await handle(new Request(url("/")), env)).status).toBe(404)
   })
 
   test("keeps expirations at least a minute away, as KV requires", async () => {
     const env = { ARTIFACTS: memoryKV(), WRITE_TOKEN: TOKEN }
-    await put(env, "abc123", { html: "<p>x</p>", allowScripts: false, expiresAt: NOW + 5_000 })
+    await put(env, "abc123", { html: "<p>x</p>", scriptHashes: [], expiresAt: NOW + 5_000 })
     expect(env.ARTIFACTS.entries.get("abc123")?.expiration).toBe(NOW / 1000 + 60)
   })
 })

@@ -25,7 +25,7 @@ export const publishTool = {
 
     const id = createId()
     const expiresAt = Date.now() + ttlMinutes * 60_000
-    const record: ArtifactRecord = { title, html: composed.html, markdown: composed.markdown, theme: composed.theme, expiresAt }
+    const record: ArtifactRecord = { title, html: composed.html, scriptHashes: composed.scriptHashes, markdown: composed.markdown, theme: composed.theme, expiresAt }
     writeRecord(id, record)
     return { content: await artifactResult(id, record) }
   },

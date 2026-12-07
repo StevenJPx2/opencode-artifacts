@@ -1,4 +1,4 @@
-import { ID_HEX, MAX_HTML_BYTES, isPublishRequest, securityHeaders } from "../protocol.ts"
+import { ID_HEX, MAX_HTML_BYTES, isPublishRequest, isScriptHashes, securityHeaders } from "../protocol.ts"
 
 // The subset of Workers KV this Worker uses; the real KVNamespace satisfies it structurally.
 export type ArtifactKV = {
@@ -9,7 +9,7 @@ export type ArtifactKV = {
 
 export type Env = { ARTIFACTS: ArtifactKV; WRITE_TOKEN: string }
 
-type Meta = { allowScripts: boolean }
+type Meta = { scriptHashes: string[] }
 
 const ROUTE = new RegExp(`^/(${ID_HEX})$`)
 // KV rejects expirations less than 60 seconds away.
@@ -45,7 +45,9 @@ async function readJson(request: Request): Promise<unknown> {
 async function serve(id: string, env: Env, head: boolean): Promise<Response> {
   const { value, metadata } = await env.ARTIFACTS.getWithMetadata<Meta>(id)
   if (value === null) return new Response("Not found", { status: 404 })
-  const headers = securityHeaders(metadata?.allowScripts === true)
+  // Entries written before script hashes existed carry other metadata; they run no scripts.
+  const scriptHashes = metadata?.scriptHashes
+  const headers = securityHeaders(isScriptHashes(scriptHashes) ? scriptHashes : [])
   return new Response(head ? null : value, { headers })
 }
 
@@ -54,7 +56,7 @@ async function publish(id: string, request: Request, env: Env, now: number): Pro
   if (!isPublishRequest(body)) return new Response("Invalid artifact", { status: 400 })
 
   const expiration = Math.max(Math.ceil(body.expiresAt / 1000), Math.floor(now / 1000) + MIN_EXPIRATION_SECONDS)
-  await env.ARTIFACTS.put(id, body.html, { expiration, metadata: { allowScripts: body.allowScripts } })
+  await env.ARTIFACTS.put(id, body.html, { expiration, metadata: { scriptHashes: body.scriptHashes } })
   return new Response(null, { status: 204 })
 }
 

@@ -72,7 +72,7 @@ async function publishPublicly(id: string, record: ArtifactRecord): Promise<Publ
   const remote = remoteConfig()
   if (remote) {
     try {
-      await pushArtifact(remote, id, { html: record.html, allowScripts: record.body !== undefined, expiresAt: record.expiresAt })
+      await pushArtifact(remote, id, { html: record.html, scriptHashes: record.scriptHashes ?? [], expiresAt: record.expiresAt })
       return { url: remoteUrl(remote, id), via: "worker" }
     } catch (error) {
       return { warning: `Artifact Worker rejected the upload (${error instanceof Error ? error.message : String(error)}); artifact is available via localUrl only.` }

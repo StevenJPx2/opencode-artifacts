@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import { ID_LENGTH, MAX_HTML_BYTES, htmlBytes, isValidId } from "./protocol.ts"
+import { ID_LENGTH, MAX_HTML_BYTES, htmlBytes, isScriptHashes, isValidId } from "./protocol.ts"
 import { isThemeName, type ThemeName } from "./render/theme.ts"
 
 export const DEFAULT_TTL_MINUTES = 240
@@ -15,9 +15,8 @@ export type ArtifactRecord = {
   html: string
   expiresAt: number
   markdown?: string | undefined
-  // Only on records published as HTML before Markdown became the only format.
-  body?: string | undefined
-  styles?: string | undefined
+  // CSP sources for the page's own inline scripts; records from before they existed run none.
+  scriptHashes?: string[] | undefined
   theme?: ThemeName | undefined
 }
 
@@ -46,8 +45,7 @@ export function isValidRecord(value: unknown): value is ArtifactRecord {
     typeof expiresAt === "number" &&
     Number.isFinite(expiresAt) &&
     optional(record.markdown, isString) &&
-    optional(record.body, isString) &&
-    optional(record.styles, isString) &&
+    optional(record.scriptHashes, isScriptHashes) &&
     optional(record.theme, isThemeName)
   )
 }

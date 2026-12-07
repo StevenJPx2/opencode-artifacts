@@ -1,5 +1,6 @@
 import { unified } from "@astrojs/markdown-remark"
 import { build } from "astro"
+import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -11,6 +12,8 @@ const LAYOUT = join(SITE_ROOT, "src", "layouts", "Artifact.astro")
 const BUILD_TIMEOUT_MS = 60_000
 
 export type PageInput = { markdown: string; title: string; css: string; theme: string }
+// scripts are the exact texts of the page's own inline scripts, for CSP hashes.
+export type BuiltPage = { html: string; scripts: string[] }
 
 // Astro builds one project at a time; publishes queue behind each other.
 let queue: Promise<unknown> = Promise.resolve()
@@ -30,12 +33,24 @@ const MODULE_SCRIPT = /<script type="module" src="(\/_astro\/[^"]+\.js)"><\/scri
 
 // Astro writes bundled component scripts as files; each artifact must be one file, so they are
 // read back in place. A script that still imports a chunk would break offline, so that fails.
-function inlineScripts(dist: string, html: string): string {
+function inlineScripts(dist: string, html: string, scripts: string[]): string {
   return html.replace(MODULE_SCRIPT, (_match, src: string) => {
     const code = readFileSync(join(dist, src), "utf8")
     if (/^\s*import\s|\bimport\(/m.test(code)) throw new Error("bundled script " + src + " imports another chunk")
-    return '<script type="module">' + code.replaceAll("</script", "<\\/script") + "</script>"
+    const text = code.replaceAll("</script", "<\\/script")
+    scripts.push(text)
+    return '<script type="module">' + text + "</script>"
   })
+}
+
+// The layout's is:inline scripts are the only scripts in <head>; Markdown only reaches <body>.
+function headScripts(html: string): string[] {
+  const head = html.slice(0, html.indexOf("</head>"))
+  return Array.from(head.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1] ?? "")
+}
+
+export function scriptHash(text: string): string {
+  return "sha256-" + createHash("sha256").update(text, "utf8").digest("base64")
 }
 
 // With code splitting off, Astro still writes component CSS to a file but no longer links it,
@@ -48,7 +63,7 @@ function inlineStyles(dist: string, html: string): string {
   return css === "" ? unlinked : unlinked.replace("</head>", "<style>" + css.replaceAll("</style", "<\\/style") + "</style></head>")
 }
 
-async function buildOnce(input: PageInput, extensions: readonly Extension[]): Promise<string> {
+async function buildOnce(input: PageInput, extensions: readonly Extension[]): Promise<BuiltPage> {
   const work = mkdtempSync(join(tmpdir(), "artifact-build-"))
   try {
     const srcDir = join(work, "src")
@@ -66,7 +81,9 @@ async function buildOnce(input: PageInput, extensions: readonly Extension[]): Pr
       markdown: { syntaxHighlight: false, processor: unified({ remarkPlugins: [remarkExtensions(extensions)] }) },
     })
     const dist = join(work, "dist")
-    return inlineScripts(dist, inlineStyles(dist, readFileSync(join(dist, "index.html"), "utf8")))
+    const styled = inlineStyles(dist, readFileSync(join(dist, "index.html"), "utf8"))
+    const scripts = headScripts(styled)
+    return { html: inlineScripts(dist, styled, scripts), scripts }
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
@@ -80,7 +97,7 @@ function withTimeout<T>(promise: Promise<T>): Promise<T> {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
 }
 
-export function buildPage(input: PageInput, extensions: readonly Extension[]): Promise<string> {
+export function buildPage(input: PageInput, extensions: readonly Extension[]): Promise<BuiltPage> {
   const result = queue.then(() => buildOnce(input, extensions))
   queue = result.catch(() => undefined)
   return withTimeout(result)

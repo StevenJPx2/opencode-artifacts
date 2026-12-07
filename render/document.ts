@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { buildPage } from "./astro.ts"
+import { buildPage, scriptHash } from "./astro.ts"
 import { extensionStyles, type Extension } from "./extension.ts"
 import { charts } from "./extensions/chart.ts"
 import { codeBlocks } from "./extensions/code.ts"
@@ -18,11 +18,26 @@ export type ArtifactContent = {
   theme?: ThemeName | undefined
 }
 
-export type ComposedContent = { html: string; markdown: string; theme?: ThemeName | undefined }
+export type RenderedPage = { html: string; scriptHashes: string[] }
+export type ComposedContent = RenderedPage & { markdown: string; theme?: ThemeName | undefined }
 
 // Astro emits bare <table> tags; the wrapper is what scrolls on narrow screens.
 function wrapTables(html: string): string {
   return html.replaceAll("<table>", '<div class="artifact-table"><table>').replaceAll("</table>", "</table></div>")
+}
+
+export async function renderPage(
+  markdown: string,
+  presentation: Presentation = {},
+  extensions: readonly Extension[] = EXTENSIONS,
+): Promise<RenderedPage> {
+  const theme = presentation.theme ?? DEFAULT_THEME
+  const css = stylesheet([...extensionStyles(extensions), LIGHTBOX_STYLES])
+  const page = await buildPage({ markdown, title: presentation.title ?? "Artifact", theme, css }, extensions)
+  const html = wrapTables(addLightboxes(page.html))
+  // Post-processing must leave the page's own scripts byte-for-byte intact, or their hashes break.
+  for (const script of page.scripts) if (!html.includes(script)) throw new Error("page script changed after the build")
+  return { html, scriptHashes: [...new Set(page.scripts.map(scriptHash))] }
 }
 
 export async function renderMarkdown(
@@ -30,10 +45,7 @@ export async function renderMarkdown(
   presentation: Presentation = {},
   extensions: readonly Extension[] = EXTENSIONS,
 ): Promise<string> {
-  const theme = presentation.theme ?? DEFAULT_THEME
-  const css = stylesheet([...extensionStyles(extensions), LIGHTBOX_STYLES])
-  const html = await buildPage({ markdown, title: presentation.title ?? "Artifact", theme, css }, extensions)
-  return wrapTables(addLightboxes(html))
+  return (await renderPage(markdown, presentation, extensions)).html
 }
 
 function chooseMarkdown(content: ArtifactContent, prior: string | undefined): string {
@@ -55,5 +67,5 @@ export async function composeContent(
 ): Promise<ComposedContent> {
   const markdown = chooseMarkdown(content, prior.markdown)
   const theme = content.theme ?? prior.theme
-  return { html: await renderMarkdown(markdown, { title, theme }), markdown, theme }
+  return { ...(await renderPage(markdown, { title, theme })), markdown, theme }
 }
