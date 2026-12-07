@@ -1,8 +1,9 @@
 ---
 import TopBar from "../components/TopBar.astro"
+import Scrollspy from "../components/Scrollspy.astro"
 import { FAMILY_NAMES, resolveTheme } from "../../../render/theme.ts"
 
-const { frontmatter } = Astro.props
+const { frontmatter, headings = [] } = Astro.props
 const { family, mode } = resolveTheme(frontmatter.theme)
 ---
 <!doctype html>
@@ -27,5 +28,10 @@ try {
 <body>
 <TopBar title={frontmatter.title} family={family} mode={mode} />
 <main class="artifact"><slot /></main>
+<Scrollspy headings={headings} />
+<script>
+  // One entry for all page chrome: the build bundles it into a single script that is inlined.
+  import "../chrome/index.ts"
+</script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { unified } from "@astrojs/markdown-remark"
 import { build } from "astro"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -38,6 +38,16 @@ function inlineScripts(dist: string, html: string): string {
   })
 }
 
+// With code splitting off, Astro still writes component CSS to a file but no longer links it,
+// so every emitted stylesheet is inlined into the head and any leftover link is dropped.
+function inlineStyles(dist: string, html: string): string {
+  const assets = join(dist, "_astro")
+  const files = existsSync(assets) ? readdirSync(assets).filter((name) => name.endsWith(".css")).sort() : []
+  const css = files.map((name) => readFileSync(join(assets, name), "utf8")).join("\n")
+  const unlinked = html.replace(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css"\s*\/?>/g, "")
+  return css === "" ? unlinked : unlinked.replace("</head>", "<style>" + css.replaceAll("</style", "<\\/style") + "</style></head>")
+}
+
 async function buildOnce(input: PageInput, extensions: readonly Extension[]): Promise<string> {
   const work = mkdtempSync(join(tmpdir(), "artifact-build-"))
   try {
@@ -55,7 +65,8 @@ async function buildOnce(input: PageInput, extensions: readonly Extension[]): Pr
       vite: { build: { rolldownOptions: { output: { codeSplitting: false } } } },
       markdown: { syntaxHighlight: false, processor: unified({ remarkPlugins: [remarkExtensions(extensions)] }) },
     })
-    return inlineScripts(join(work, "dist"), readFileSync(join(work, "dist", "index.html"), "utf8"))
+    const dist = join(work, "dist")
+    return inlineScripts(dist, inlineStyles(dist, readFileSync(join(dist, "index.html"), "utf8")))
   } finally {
     rmSync(work, { recursive: true, force: true })
   }

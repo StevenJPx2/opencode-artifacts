@@ -1,0 +1,72 @@
+---
+type Heading = { depth: number; slug: string; text: string }
+type Props = { headings: Heading[] }
+
+// The rail lists h1–h3; it only appears when there is somewhere to jump to.
+const items = Astro.props.headings.filter((heading) => heading.depth <= 3 && heading.text.trim() !== "")
+const top = Math.min(...items.map((heading) => heading.depth))
+---
+{items.length >= 2 && (
+  <nav class="artifact-rail" aria-label="Contents">
+    <ol>
+      {items.map((heading) => (
+        <li data-depth={heading.depth - top}>
+          <a href={"#" + heading.slug}><span class="artifact-rail-line" aria-hidden="true"></span><span class="artifact-rail-label">{heading.text}</span></a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+  <details class="artifact-sheet">
+    <summary aria-label="Contents">≡</summary>
+    <nav aria-label="Contents">
+      <ol>
+        {items.map((heading) => (
+          <li data-depth={heading.depth - top}><a href={"#" + heading.slug}>{heading.text}</a></li>
+        ))}
+      </ol>
+    </nav>
+  </details>
+)}
+
+<style is:global>
+  h1[id], h2[id], h3[id] { scroll-margin-top: 3rem; }
+  .artifact-rail ol, .artifact-sheet ol { list-style: none; margin: 0; padding: 0; }
+  .artifact-rail a, .artifact-sheet a { text-decoration: none; }
+
+  .artifact-rail {
+    position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 40;
+    max-height: calc(100vh - 6rem); overflow-y: auto; overflow-x: hidden;
+    padding: 0.5rem 0.75rem; font-size: 0.8rem;
+  }
+  .artifact-rail a { display: flex; align-items: center; justify-content: flex-end; gap: 1ch; min-height: 1.1rem; color: var(--a-muted); }
+  .artifact-rail-line { flex: none; height: 2px; width: 1.25rem; background: var(--a-border-strong); }
+  .artifact-rail [data-depth="1"] .artifact-rail-line { width: 0.85rem; }
+  .artifact-rail [data-depth="2"] .artifact-rail-line { width: 0.5rem; }
+  .artifact-rail-label { display: none; max-width: min(18rem, 60vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .artifact-rail a[aria-current] { color: var(--a-accent); }
+  .artifact-rail a[aria-current] .artifact-rail-line { background: var(--a-accent); }
+  .artifact-rail:hover, .artifact-rail:focus-within { background: var(--a-surface); border: 1px solid var(--a-border-strong); border-right: 0; }
+  .artifact-rail:hover .artifact-rail-label, .artifact-rail:focus-within .artifact-rail-label { display: block; }
+  .artifact-rail a:hover, .artifact-rail a:focus-visible { color: var(--a-fg-strong); outline: none; }
+
+  .artifact-sheet { display: none; }
+  @media (max-width: 64rem), (hover: none) {
+    .artifact-rail { display: none; }
+    .artifact-sheet { display: block; position: fixed; right: 0.75rem; bottom: 0.75rem; z-index: 40; }
+    .artifact-sheet summary {
+      list-style: none; cursor: pointer; width: 2.5rem; height: 2.5rem; display: grid; place-items: center;
+      background: var(--a-surface); color: var(--a-fg-strong); border: 1px solid var(--a-border-strong); font-size: 1.1rem;
+    }
+    .artifact-sheet summary::-webkit-details-marker { display: none; }
+    .artifact-sheet[open] summary { border-color: var(--a-accent); }
+    .artifact-sheet nav {
+      position: fixed; left: 0; right: 0; bottom: 3.75rem; max-height: 60vh; overflow-y: auto;
+      margin: 0 0.75rem; padding: 0.5rem 0; background: var(--a-bg); border: 1px solid var(--a-border-strong);
+    }
+    .artifact-sheet a { display: block; padding: 0.45rem 1rem; color: var(--a-fg); overflow-wrap: anywhere; }
+    .artifact-sheet [data-depth="1"] a { padding-left: 2rem; }
+    .artifact-sheet [data-depth="2"] a { padding-left: 3rem; color: var(--a-muted); }
+    .artifact-sheet a[aria-current] { color: var(--a-accent); }
+    .artifact-sheet a[aria-current]::before { content: "> "; }
+  }
+</style>

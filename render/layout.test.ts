@@ -100,6 +100,10 @@ async function buildCases(): Promise<LayoutCase[]> {
   for (const theme of THEME_NAMES) {
     cases.push({ name: "theme: " + theme, html: await renderMarkdown(Object.values(ELEMENT_FIXTURES).join("\n\n"), { theme }) })
   }
+  const longHeadings = ["# " + "Overlong title ".repeat(12), "## " + "Unbroken".repeat(30), "### Third level", "## Short"].join("\n\ntext\n\n")
+  const withRail = await renderMarkdown(longHeadings, { title: "Title ".repeat(30) })
+  cases.push({ name: "scrollspy: long headings", html: withRail })
+  cases.push({ name: "scrollspy: sheet open", html: withRail.replace('<details class="artifact-sheet">', '<details class="artifact-sheet" open>') })
   cases.push({ name: "raw html: bare wide table", html: await renderMarkdown("<table><tr>" + "<td>cell value</td>".repeat(30) + "</tr></table>") })
   return cases
 }
