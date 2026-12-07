@@ -28,16 +28,16 @@ const { title, family, mode } = Astro.props
   .artifact-bar {
     position: sticky; top: 0; z-index: 50;
     display: flex; align-items: center; gap: 1ch; justify-content: space-between;
-    padding: 0.35rem 1.25rem; font-size: 0.85rem;
+    padding: 0.2rem 1.25rem; font-size: 0.85rem;
     background: var(--a-surface); border-bottom: 1px solid var(--a-border-strong); color: var(--a-fg);
   }
   .artifact-bar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--a-fg-strong); min-width: 0; }
-  .artifact-bar-controls { display: flex; gap: 0.5ch; flex-shrink: 0; }
+  .artifact-bar-controls { display: flex; align-items: stretch; gap: 0.5ch; flex-shrink: 0; }
   .artifact-bar-button {
     font: inherit; color: var(--a-fg); background: var(--a-bg); border: 1px solid var(--a-border-strong);
-    padding: 0.1rem 0.6ch; cursor: pointer; border-radius: 0;
+    display: inline-flex; align-items: center; gap: 0.5ch; min-height: 2rem; padding: 0 1ch; cursor: pointer; border-radius: 0;
   }
-  .artifact-bar-button:hover, .artifact-bar-button[data-popup-open] { border-color: var(--a-accent); color: var(--a-fg-strong); }
+  .artifact-bar-button:hover, .artifact-bar-button[data-open] { border-color: var(--a-accent); color: var(--a-fg-strong); }
   .artifact-bar-button:focus-visible { outline: 1px solid var(--a-accent); outline-offset: 1px; }
   .artifact-bar-button[disabled] { opacity: 0.5; cursor: default; }
   .artifact-bar-menu {
@@ -45,9 +45,14 @@ const { title, family, mode } = Astro.props
     overflow-y: auto; padding: 0.25rem 0; font-size: 0.85rem;
     background: var(--a-bg); border: 1px solid var(--a-border-strong); color: var(--a-fg);
   }
-  .artifact-bar-menu ui-select-item { display: block; padding: 0.2rem 1ch; cursor: pointer; }
+  .artifact-bar-menu ui-select-item { display: flex; align-items: center; min-height: 2rem; padding: 0 1ch; cursor: pointer; }
   .artifact-bar-menu ui-select-item::before { content: "  "; white-space: pre; }
   .artifact-bar-menu ui-select-item[data-selected]::before { content: "> "; color: var(--a-accent); }
   .artifact-bar-menu ui-select-item[data-highlighted] { background: var(--a-surface); color: var(--a-fg-strong); }
-  @media (max-width: 40rem) { .artifact-bar { padding: 0.35rem 0.75rem; } }
+  @media (max-width: 40rem) { .artifact-bar { padding: 0.2rem 0.75rem; } }
+  /* Touch needs larger targets than a mouse: about 44px. */
+  @media (pointer: coarse) {
+    .artifact-bar-button, .artifact-bar-menu ui-select-item { min-height: 2.75rem; }
+    .artifact-bar-button { padding: 0 1.5ch; }
+  }
 </style>
