@@ -1,5 +1,5 @@
 import "@ui-sdk/web/date-picker"
-import { appendAll, attachPopup, el } from "./dom.ts"
+import { appendAll, attachPopup, el, popupContent } from "./dom.ts"
 
 // A styled date field: type a date in the reader's format or pick one from the calendar popup.
 // Its value is an ISO date ("2026-11-03") or empty.
@@ -63,9 +63,7 @@ export function createDateField(config: DateFieldConfig): HTMLElement {
   const trigger = el("ui-date-picker-trigger", "")
   trigger.appendChild(iconButton("▦", "Choose " + config.label))
   appendAll(field, inputPart, trigger)
-  const content = el("ui-date-picker-content", "artifact-date-menu")
-  content.hidden = true
-  content.setAttribute("side-offset", "4")
+  const content = popupContent("ui-date-picker-content", "artifact-date-menu")
   appendAll(content, ...calendar())
   appendAll(root, field, content)
   attachPopup(root, field, content, [input])
@@ -107,9 +105,7 @@ export function createDateRange(config: DateRangeConfig): HTMLElement {
   const trigger = el("ui-date-picker-trigger", "")
   trigger.appendChild(iconButton("▦", "Choose " + config.label + " range"))
   appendAll(field, inputs[0]!.part, el("span", "artifact-date-dash", "–"), inputs[1]!.part, trigger)
-  const content = el("ui-date-picker-content", "artifact-date-menu")
-  content.hidden = true
-  content.setAttribute("side-offset", "4")
+  const content = popupContent("ui-date-picker-content", "artifact-date-menu")
   appendAll(content, ...calendar())
   appendAll(root, field, content)
   attachPopup(

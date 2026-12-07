@@ -1,6 +1,6 @@
 import "@ui-sdk/web/color-picker"
 import "@ui-sdk/web/popover"
-import { appendAll, el } from "./dom.ts"
+import { appendAll, el, popupContent } from "./dom.ts"
 
 // A styled color field: a swatch that opens a picker (an area for saturation and brightness, a hue
 // slider and a hex box) in a popup.
@@ -27,7 +27,7 @@ export function createColorField(config: ColorFieldConfig): HTMLElement {
   const shown = el("span", "artifact-color-value", config.value)
   appendAll(button, el("ui-color-picker-swatch", "artifact-color-swatch"), shown)
   trigger.appendChild(button)
-  const content = el("ui-popover-content", "artifact-color-menu")
+  const content = popupContent("ui-popover-content", "artifact-color-menu")
   const hue = slot("ui-color-picker-slider", "artifact-color-hue", "ui-color-picker-slider-thumb")
   hue.setAttribute("channel", "hue")
   const hex = el("input", "artifact-color-hex")

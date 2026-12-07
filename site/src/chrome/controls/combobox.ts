@@ -1,6 +1,6 @@
 import "@ui-sdk/web/combobox"
 import type { Choice, ChoiceConfig, ChoiceOption } from "./choice.ts"
-import { appendAll, attachPopup, el, showCounts } from "./dom.ts"
+import { appendAll, attachPopup, el, popupContent, showCounts } from "./dom.ts"
 
 // A styled combobox for a long list: type to narrow it, pick with a click or Enter. With multiple,
 // picks show as chips in the field, each with a remove button. The popup shares the dropdown's
@@ -76,9 +76,7 @@ export function createCombobox(config: ChoiceConfig): Choice {
   trigger.appendChild(open)
   field.appendChild(trigger)
 
-  const content = el("ui-combobox-content", "artifact-choice-menu")
-  content.hidden = true
-  content.setAttribute("side-offset", "4")
+  const content = popupContent("ui-combobox-content", "artifact-choice-menu")
   const built = list(config.options)
   appendAll(content, el("ui-combobox-empty", "artifact-choice-empty", "no matches"), built.element)
   appendAll(root, field, content)

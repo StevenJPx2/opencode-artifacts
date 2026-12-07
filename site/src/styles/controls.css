@@ -1,5 +1,11 @@
 /* The page's own form controls (src/chrome/controls/): dropdowns, comboboxes and date fields.
    Fields share one look with text boxes; popups share one look with the theme menu. */
+/* Every popup (menus, dropdowns, calendars, pickers) starts hidden in its markup and stays out of
+   sight until its script opens it, so none flashes open while the page loads. */
+:is(ui-menu-content, ui-select-content, ui-combobox-content, ui-date-picker-content, ui-popover-content)[hidden] {
+  display: none;
+}
+
 /* One height for every field, text boxes included (grid.css), so a row of them lines up. */
 :root {
   --a-control-height: 2.25rem;

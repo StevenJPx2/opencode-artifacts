@@ -1,5 +1,5 @@
 import "@ui-sdk/web/select"
-import { appendAll, el, showCounts } from "./dom.ts"
+import { appendAll, el, popupContent, showCounts } from "./dom.ts"
 
 // A styled dropdown for a short list: a trigger and a popup list (src/styles/controls.css) that
 // never grows taller than the space it has. Longer lists use the combobox (choice.ts picks).
@@ -55,8 +55,7 @@ export function createSelect(config: ChoiceConfig): Choice {
   const triggerPart = el("ui-select-trigger", "")
   triggerPart.appendChild(trigger)
 
-  const content = el("ui-select-content", "artifact-choice-menu")
-  content.setAttribute("side-offset", "4")
+  const content = popupContent("ui-select-content", "artifact-choice-menu")
   const built = list(config.options)
   content.appendChild(built.element)
   appendAll(root, triggerPart, content)

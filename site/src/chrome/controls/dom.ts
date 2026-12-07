@@ -30,6 +30,18 @@ export function searchInput(label: string, placeholder: string, onInput: (value:
 
 type Popup = HTMLElement & { open: boolean }
 
+// Every popup starts closed: hidden in the markup, so it never shows before its script runs
+// (controls.css backs this up for any popup content).
+export function popupContent(
+  tag: "ui-select-content" | "ui-combobox-content" | "ui-date-picker-content" | "ui-popover-content",
+  className: string,
+): HTMLElement {
+  const content = el(tag, className)
+  content.hidden = true
+  content.setAttribute("side-offset", "4")
+  return content
+}
+
 // What every control with a popup shares: the popup lines up with the whole field (not the text box
 // inside it), a click in the text box opens it, and it closes once the field scrolls out of sight,
 // such as when a wide table scrolls sideways.
