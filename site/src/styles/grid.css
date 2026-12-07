@@ -101,3 +101,91 @@ th[aria-sort="descending"] .artifact-grid-sort-mark {
   color: var(--a-muted);
   cursor: default;
 }
+.artifact-grid-group-by {
+  font: inherit;
+  font-size: 0.85rem;
+  min-height: 2.25rem;
+  color: var(--a-fg);
+  background: var(--a-surface);
+  border: 1px solid var(--a-border-strong);
+}
+/* Category values with live counts; a picked value is highlighted. */
+.artifact-grid-facets {
+  display: grid;
+  /* Without minmax the strips size to their unwrapped content and widen the page on phones. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  padding-bottom: 0.5rem;
+}
+.artifact-grid-facet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+}
+.artifact-grid-facet-label {
+  color: var(--a-muted);
+  min-width: 8ch;
+}
+.artifact-grid-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: inherit;
+  min-height: 2rem;
+  padding: 0 1ch;
+  color: var(--a-fg);
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  cursor: pointer;
+}
+.artifact-grid-chip:hover {
+  border-color: var(--a-accent);
+}
+.artifact-grid-chip[aria-pressed="true"] {
+  color: var(--a-bg);
+  background: var(--a-accent);
+  border-color: var(--a-accent);
+}
+.artifact-grid-range {
+  white-space: nowrap;
+}
+.artifact-grid-range > .artifact-grid-filter {
+  width: calc(50% - 0.15rem);
+  min-width: 7ch;
+}
+.artifact-grid-range > .artifact-grid-filter + .artifact-grid-filter {
+  margin-left: 0.3rem;
+}
+.artifact-grid-filters > td.artifact-grid-picked {
+  color: var(--a-muted);
+  font-size: 0.85rem;
+  padding: 0.25rem 0.6rem;
+}
+.artifact-grid-group > td {
+  padding: 0;
+  background: var(--a-surface);
+}
+.artifact-grid-group-toggle {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  text-align: left;
+  color: var(--a-fg-strong);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.artifact-grid-group-toggle:hover {
+  background: var(--a-bg);
+}
+.artifact-grid-copies {
+  margin-left: 1ch;
+  padding: 0 0.5ch;
+  font-size: 0.8em;
+  color: var(--a-accent);
+  border: 1px solid var(--a-border);
+}

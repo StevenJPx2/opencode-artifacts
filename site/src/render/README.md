@@ -28,7 +28,10 @@ The page script (`src/chrome/`, one bundle):
 | `scrollspy.ts` | The contents rail |
 | `copy.ts`, `lightbox.ts` | Copy buttons on code; full-screen diagrams |
 | `dates.ts`, `relative-time.ts` | Top bar dates ("updated 2 hours ago", exact time on hover), refreshed each minute |
-| `tables.ts`, `compare-cells.ts` | Tables of 6+ rows: filter box, column filters, sorting, pages of 25 (TanStack Table); the page's own rows are reordered, never re-rendered |
+| `tables.ts` | Tables of 6+ rows: merges identical rows (×N), wires the controls, renders rows and group headings; the page's own rows are reordered, never re-rendered |
+| `column-types.ts`, `compare-cells.ts` | Each column's kind (number, date, category, text) from its cells; how cells parse, sort and compare |
+| `grid-model.ts` | The TanStack Table instance: features, per-kind filters (range, picked values, text), grouping |
+| `grid-controls.ts`, `grid-dom.ts` | Filter box, group-by picker, value chips with counts, filter row, pager, sort headers |
 
 Dates come from the Worker: `published` on the first PUT (the plugin sends it back on edits) and
 `updated` on every PUT. "updated" shows only when it is more than a minute after "published".

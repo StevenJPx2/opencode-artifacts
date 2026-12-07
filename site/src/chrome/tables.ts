@@ -1,138 +1,79 @@
-import {
-  columnFilteringFeature,
-  constructTable,
-  createFilteredRowModel,
-  createPaginatedRowModel,
-  createSortedRowModel,
-  filterFn_includesString,
-  globalFilteringFeature,
-  rowPaginationFeature,
-  rowSortingFeature,
-  tableFeatures,
-  type ColumnDef,
-} from "@tanstack/table-core"
-import { storeReactivityBindings } from "@tanstack/table-core/store-reactivity-bindings"
-import { compareCells } from "./compare-cells.ts"
+import { facets, filterRow, pager, sortHeaders, toolbar } from "./grid-controls.ts"
+import { appendAll, button, el } from "./grid-dom.ts"
+import { createGrid, describeColumns, type Grid, type GridRow } from "./grid-model.ts"
 
-// Markdown tables with at least MIN_ROWS body rows get a filter box, per-column filters, sortable
-// headers and pages of PAGE_SIZE rows. The page's own <tr> elements are reused: TanStack decides
-// which rows show and in what order, so cell content is never re-rendered or re-parsed.
+// Markdown tables with at least MIN_ROWS body rows become interactive. Each column's kind (number,
+// date, category or text, see column-types.ts) picks its filter; category values show with counts;
+// rows can be grouped by any column whose values repeat; identical rows merge into one with ×N.
+// The page's own <tr> elements are reused, so cell content is never re-rendered or re-parsed.
 const MIN_ROWS = 6
-const PAGE_SIZE = 25
 
-type Row = { element: HTMLTableRowElement; cells: string[] }
-
-const features = tableFeatures({
-  coreReactivityFeature: storeReactivityBindings(),
-  columnFilteringFeature,
-  globalFilteringFeature,
-  rowSortingFeature,
-  rowPaginationFeature,
-  filteredRowModel: createFilteredRowModel(),
-  sortedRowModel: createSortedRowModel(),
-  paginatedRowModel: createPaginatedRowModel(),
-  filterFns: { includesString: filterFn_includesString },
-})
-
-// appendChild rather than append: Bun's HTMLRewriter types also declare a global Element.append.
-function appendAll(parent: Node, ...children: Node[]): void {
-  for (const child of children) parent.appendChild(child)
+function readRows(body: HTMLTableSectionElement): GridRow[] {
+  const merged = new Map<string, GridRow>()
+  for (const element of body.rows) {
+    const cells = [...element.cells].map((cell) => cell.textContent ?? "")
+    const key = cells.join("\u001f")
+    const existing = merged.get(key)
+    if (existing) existing.copies++
+    else merged.set(key, { element, cells, copies: 1 })
+  }
+  const rows = [...merged.values()]
+  for (const row of rows.filter((row) => row.copies > 1)) {
+    const badge = el("span", "artifact-grid-copies", "×" + row.copies)
+    badge.title = row.copies + " identical rows"
+    row.element.lastElementChild?.appendChild(badge)
+  }
+  return rows
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ""): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag)
-  node.className = className
-  node.textContent = text
-  return node
-}
-
-function filterInput(label: string, placeholder: string, onInput: (value: string) => void): HTMLInputElement {
-  const input = element("input", "artifact-grid-filter")
-  input.type = "search"
-  input.placeholder = placeholder
-  input.setAttribute("aria-label", label)
-  input.addEventListener("input", () => onInput(input.value))
-  return input
+// A grouped view shows one heading row per value; its rows follow when it is expanded.
+function groupRows(grid: Grid, columnCount: number): (row: ReturnType<Grid["getRowModel"]>["rows"][number]) => HTMLTableRowElement {
+  const cache = new Map<string, { row: HTMLTableRowElement; toggle: HTMLButtonElement }>()
+  return (row) => {
+    let entry = cache.get(row.id)
+    if (!entry) {
+      const element = el("tr", "artifact-grid-group")
+      const cell = el("td", "")
+      cell.colSpan = columnCount
+      const toggle = button("artifact-grid-group-toggle", "", () => grid.getRow(row.id)?.toggleExpanded())
+      cell.appendChild(toggle)
+      element.appendChild(cell)
+      entry = { row: element, toggle }
+      cache.set(row.id, entry)
+    }
+    const value = String(row.groupingColumnId ? row.getGroupingValue(row.groupingColumnId) : "") || "(empty)"
+    entry.toggle.textContent = (row.getIsExpanded() ? "▾ " : "▸ ") + value + " (" + row.getLeafRows().length + ")"
+    entry.toggle.setAttribute("aria-expanded", String(row.getIsExpanded()))
+    return entry.row
+  }
 }
 
 function enhance(scroller: HTMLElement, table: HTMLTableElement): void {
   const headers = [...table.querySelectorAll<HTMLTableCellElement>("thead th")]
   const body = table.tBodies[0]
-  if (!body || headers.length === 0) return
-  const data: Row[] = [...body.rows].map((row) => ({ element: row, cells: [...row.cells].map((cell) => cell.textContent ?? "") }))
-  if (data.length < MIN_ROWS) return
+  if (!body || headers.length === 0 || body.rows.length < MIN_ROWS) return
+  const rows = readRows(body)
+  const columns = describeColumns(headers, rows)
+  const grid = createGrid(columns, rows)
 
-  const columns: ColumnDef<typeof features, Row>[] = headers.map((header, index) => ({
-    id: String(index),
-    header: header.textContent ?? "",
-    accessorFn: (row) => row.cells[index] ?? "",
-    filterFn: "includesString",
-    sortFn: (a, b) => compareCells(a.original.cells[index] ?? "", b.original.cells[index] ?? ""),
-    sortUndefined: "last",
-  }))
-  const grid = constructTable({
-    features,
-    columns,
-    data,
-    globalFilterFn: "includesString",
-    initialState: { pagination: { pageIndex: 0, pageSize: PAGE_SIZE } },
-  })
-
-  const wrapper = element("div", "artifact-grid")
+  const wrapper = el("div", "artifact-grid")
   scroller.replaceWith(wrapper)
-  const toolbar = element("div", "artifact-grid-bar")
-  const count = element("span", "artifact-grid-count")
-  count.setAttribute("aria-live", "polite")
-  appendAll(
-    toolbar,
-    filterInput("Filter all columns", "filter rows…", (value) => grid.setGlobalFilter(value)),
-    count,
-  )
-  const pager = element("div", "artifact-grid-pager")
-  const previous = element("button", "artifact-grid-page", "‹ prev")
-  const page = element("span", "artifact-grid-page-number")
-  const next = element("button", "artifact-grid-page", "next ›")
-  previous.type = next.type = "button"
-  previous.addEventListener("click", () => grid.previousPage())
-  next.addEventListener("click", () => grid.nextPage())
-  appendAll(pager, previous, page, next)
-  appendAll(wrapper, toolbar, scroller, pager)
-
-  const sortButtons = headers.map((header, index) => {
-    const button = element("button", "artifact-grid-sort")
-    button.type = "button"
-    appendAll(button, ...header.childNodes, element("span", "artifact-grid-sort-mark"))
-    button.addEventListener("click", () => grid.getColumn(String(index))?.toggleSorting())
-    header.appendChild(button)
-    return button
-  })
-  const filterRow = element("tr", "artifact-grid-filters")
-  headers.forEach((header, index) => {
-    const cell = element("td", "")
-    cell.appendChild(
-      filterInput("Filter " + (header.textContent ?? "column " + (index + 1)), "filter", (value) =>
-        grid.getColumn(String(index))?.setFilterValue(value),
-      ),
-    )
-    filterRow.appendChild(cell)
-  })
-  table.tHead?.appendChild(filterRow)
+  const controls = [
+    toolbar(grid, columns, rows.length),
+    facets(grid, columns),
+    filterRow(grid, columns),
+    pager(grid),
+    sortHeaders(grid, headers),
+  ]
+  const [bar, strips, filters, pages] = controls
+  if (!bar || !strips || !filters || !pages) return
+  appendAll(wrapper, bar.element, strips.element, scroller, pages.element)
+  table.tHead?.appendChild(filters.element)
+  const heading = groupRows(grid, headers.length)
 
   const render = (): void => {
-    body.replaceChildren(...grid.getRowModel().rows.map((row) => row.original.element))
-    headers.forEach((header, index) => {
-      const sorted = grid.getColumn(String(index))?.getIsSorted()
-      header.setAttribute("aria-sort", sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none")
-      const mark = sortButtons[index]?.lastElementChild
-      if (mark) mark.textContent = sorted === "asc" ? "▲" : sorted === "desc" ? "▼" : "↕"
-    })
-    const shown = grid.getFilteredRowModel().rows.length
-    count.textContent = shown === data.length ? data.length + " rows" : shown + " of " + data.length + " rows"
-    const pages = grid.getPageCount()
-    pager.hidden = pages <= 1
-    page.textContent = "page " + (grid.store.state.pagination.pageIndex + 1) + "/" + Math.max(pages, 1)
-    previous.disabled = !grid.getCanPreviousPage()
-    next.disabled = !grid.getCanNextPage()
+    body.replaceChildren(...grid.getRowModel().rows.map((row) => (row.getIsGrouped() ? heading(row) : row.original.element)))
+    for (const control of controls) control.update()
   }
   grid.store.subscribe(render)
   render()

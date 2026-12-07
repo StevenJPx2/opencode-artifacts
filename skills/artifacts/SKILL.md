@@ -28,9 +28,12 @@ user the returned `url`.
   contents rail, so give a long document real sections.
 - Use GitHub-flavoured Markdown: tables, task lists, footnotes and strikethrough all render. Wide
   tables scroll sideways on phones instead of widening the page.
-- A table with 6 or more rows becomes interactive: readers get a filter box, a filter per column,
-  sortable headers (numbers sort as numbers) and pages of 25 rows. Put data the reader may want to
-  search or rank in one long table instead of splitting it up.
+- A table with 6 or more rows becomes interactive: a filter box, sortable headers and pages of 25
+  rows. Each column's filter follows its data: numbers and dates get min/max or from/to ranges,
+  columns with a few repeating values (a status, a team) get clickable values with counts and can
+  group the rows, other columns get a text filter. Identical rows merge into one marked ×N. So put
+  data the reader may want to search, rank or count in one long table, keep a column to one kind
+  of value, and write dates consistently (2026-12-07, 12-07 or Dec 7).
 - Every page must read well on a phone: keep table columns few and prefer lists to wide tables.
 
 ## Code
