@@ -66,7 +66,9 @@ xychart-beta
 ## Images
 
 `![caption](/absolute/path/to/image.png)` embeds a local image (PNG, JPEG, GIF or WebP, up to
-100 KB) with its alt text as the caption. Remote image URLs are not loaded.
+100 KB) with its alt text as the caption. Remote image URLs are not loaded: they become a notice
+and a problem. Inline HTML such as `<kbd>`, `<sup>` or `<details>` works; `<script>`, `<iframe>`,
+`<embed>` and `<object>` are removed and reported.
 
 ## Themes
 
@@ -77,13 +79,13 @@ family has it (`tokyo-night` is dark only).
 
 ## Errors
 
-A diagram or image that cannot render becomes a visible error block in the page instead of
+A diagram, image or embed that cannot render becomes a visible error block in the page instead of
 failing the publish. The tool result lists each one in `problems`:
 
 ```json
 "problems": [{ "line": 12, "block": "mermaid1", "message": "Parse error on line 3: ... got 'EOF'" }]
 ```
 
-`line` is the block's first line in your Markdown and `block` is the error box's id (absent for a
-remote image, which is left as a broken image). When `problems` is not empty, fix the source with
+`line` is the block's first line in your Markdown and `block` is the error box's id, so
+`url#block` jumps to it. When `problems` is not empty, fix the source with
 `artifact_edit` and a `patch`, and check that the edit's result comes back with `problems: []`.
