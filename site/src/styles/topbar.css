@@ -154,3 +154,8 @@
     min-height: 2.75rem;
   }
 }
+/* Clicks on the label, mode or swatch always land on the button or row itself, never on a child. */
+.artifact-theme-button > *,
+.artifact-theme-menu ui-menu-radio-item > * {
+  pointer-events: none;
+}
