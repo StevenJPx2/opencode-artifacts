@@ -7,6 +7,10 @@
   ],
   "type": "module",
   "main": "index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./server": "./index.ts"
+  },
   "scripts": {
     "check": "vp check --deny-warnings",
     "test": "vp test"
