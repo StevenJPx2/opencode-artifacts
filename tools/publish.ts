@@ -1,13 +1,13 @@
 import { composeContent, type ArtifactContent } from "../render/document.ts"
-import { DEFAULT_TTL_MINUTES, createId, sourceFields, validateInput, writeRecord, type ArtifactRecord } from "../store.ts"
 import { artifactResult, contentProps } from "../runtime.ts"
+import { DEFAULT_TTL_MINUTES, createId, validateInput, writeRecord, type ArtifactRecord } from "../store.ts"
 
 type PublishArgs = ArtifactContent & { title: string; ttlMinutes?: number }
 
 export const publishTool = {
   name: "artifact_publish",
   description:
-    "Publish an artifact from a Markdown string/file (preferred) or an HTML body string/file. Markdown supports ```mermaid diagrams and ```chart blocks (Vega-Lite JSON with inline data.values), rendered to static SVG. Use an HTML body only for interactive content. theme picks the palette (gruvbox follows the reader's light/dark setting); styles replaces the built-in stylesheet.",
+    "Publish a Markdown artifact (a markdown string or a .md file) as a styled web page. Markdown supports mermaid diagrams and chart blocks (Vega-Lite JSON with inline data.values). theme picks the starting palette. Load the artifacts skill for the full authoring guide.",
   input: {
     type: "object",
     properties: {
@@ -25,14 +25,7 @@ export const publishTool = {
 
     const id = createId()
     const expiresAt = Date.now() + ttlMinutes * 60_000
-    const record: ArtifactRecord = {
-      title,
-      html: composed.html,
-      ...sourceFields(composed.source),
-      styles: composed.styles,
-      theme: composed.theme,
-      expiresAt,
-    }
+    const record: ArtifactRecord = { title, html: composed.html, markdown: composed.markdown, theme: composed.theme, expiresAt }
     writeRecord(id, record)
     return { content: await artifactResult(id, record) }
   },

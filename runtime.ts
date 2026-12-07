@@ -99,9 +99,7 @@ export async function artifactResult(id: string, record: ArtifactRecord): Promis
 }
 
 export const contentProps = {
-  file: { type: "string" },
+  file: { type: "string", description: "Path to a .md file" },
   markdown: { type: "string" },
-  body: { type: "string" },
-  styles: { type: "string" },
   theme: { type: "string", enum: THEME_NAMES },
 } as const

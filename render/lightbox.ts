@@ -1,7 +1,8 @@
 // Figures marked data-zoom open full screen without scripts: the figure's own id is the URL
 // fragment, and :target styles it as an overlay. Closing jumps back to an anchor just above it,
 // so the reader keeps their place; the browser's back button also closes it.
-const ZOOMABLE = /<figure id="([^"]+)" class="([^"]*)"([^>]*) data-zoom>/g
+// Astro reserializes the page, so the bare attribute may come back as data-zoom="".
+const ZOOMABLE = /<figure id="([^"]+)" class="([^"]*)"([^>]*) data-zoom(?:="")?>/g
 
 export function addLightboxes(html: string): string {
   return html.replace(ZOOMABLE, (_match, id: string, classes: string, attributes: string) =>

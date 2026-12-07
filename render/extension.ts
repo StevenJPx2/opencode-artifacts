@@ -1,5 +1,3 @@
-import { unescapeHtml } from "./escape.ts"
-
 export type RenderContext = {
   // Returns prefix1, prefix2, … so every element an extension emits has a unique, stable id.
   nextId(prefix: string): string
@@ -17,12 +15,15 @@ export type Extension = {
   styles?: string
 }
 
-export type ExtensionResult = { html: string; styles: string[] }
-
-// Matches the exact markup Bun.markdown.html emits, so raw HTML and nested examples pass through.
-const FENCE = /<pre><code class="language-([\w-]+)">([\s\S]*?)<\/code><\/pre>/g
-const IMAGE = /<img src="([^"]*)" alt="([^"]*)"(?: title="[^"]*")? \/>/g
-const LONE_FIGURE = /<p>(<figure\b[^>]*>[\s\S]*?<\/figure>)<\/p>/g
+// The subset of the Markdown syntax tree (mdast) the extensions read and replace.
+type MdNode = {
+  type: string
+  children?: MdNode[] | undefined
+  lang?: string | null | undefined
+  value?: string | undefined
+  url?: string | undefined
+  alt?: string | null | undefined
+}
 
 function createContext(): RenderContext {
   const counters = new Map<string, number>()
@@ -30,49 +31,46 @@ function createContext(): RenderContext {
     nextId(prefix) {
       const next = (counters.get(prefix) ?? 0) + 1
       counters.set(prefix, next)
-      return `${prefix}${next}`
+      return prefix + next
     },
   }
 }
 
-async function replaceAsync(
-  value: string,
-  pattern: RegExp,
-  replace: (match: string, groups: string[]) => Promise<string>,
-): Promise<string> {
-  let result = ""
-  let last = 0
-  for (const match of value.matchAll(pattern)) {
-    result += value.slice(last, match.index) + (await replace(match[0], match.slice(1)))
-    last = match.index + match[0].length
+async function renderNode(node: MdNode, extensions: readonly Extension[], ctx: RenderContext): Promise<string | undefined> {
+  if (node.type === "code" && node.lang) {
+    const render = extensions.find((extension) => extension.fences?.[node.lang ?? ""])?.fences?.[node.lang]
+    return render ? render(node.value ?? "", ctx) : undefined
   }
-  return result + value.slice(last)
+  if (node.type === "image") {
+    for (const extension of extensions) {
+      const rendered = await extension.image?.({ src: node.url ?? "", alt: node.alt ?? "" }, ctx)
+      if (rendered !== undefined) return rendered
+    }
+  }
+  return undefined
 }
 
-export async function applyExtensions(html: string, extensions: readonly Extension[]): Promise<ExtensionResult> {
-  const ctx = createContext()
-  const used = new Set<Extension>()
+function replaceWithHtml(node: MdNode, html: string): void {
+  for (const key of Object.keys(node)) delete (node as Record<string, unknown>)[key]
+  Object.assign(node, { type: "html", value: html })
+}
 
-  const fenced = await replaceAsync(html, FENCE, async (match, [language = "", escaped = ""]) => {
-    const extension = extensions.find((candidate) => candidate.fences?.[language])
-    const render = extension?.fences?.[language]
-    if (!extension || !render) return match
-    used.add(extension)
-    return render(unescapeHtml(escaped), ctx)
-  })
+async function visit(node: MdNode, extensions: readonly Extension[], ctx: RenderContext): Promise<void> {
+  // A paragraph holding only one image becomes the figure itself, not a figure inside a <p>.
+  const only = node.type === "paragraph" && node.children?.length === 1 ? node.children[0] : undefined
+  const target = only?.type === "image" ? only : node
+  const html = await renderNode(target, extensions, ctx)
+  if (html !== undefined) return replaceWithHtml(node, html)
+  if (target !== node) return
+  for (const child of node.children ?? []) await visit(child, extensions, ctx)
+}
 
-  const imaged = await replaceAsync(fenced, IMAGE, async (match, [src = "", alt = ""]) => {
-    for (const extension of extensions) {
-      const rendered = await extension.image?.({ src: unescapeHtml(src), alt: unescapeHtml(alt) }, ctx)
-      if (rendered === undefined) continue
-      used.add(extension)
-      return rendered
-    }
-    return match
-  })
+// A remark plugin: walks the Markdown tree in document order and swaps claimed fences and images
+// for the HTML their extension returns.
+export function remarkExtensions(extensions: readonly Extension[]) {
+  return () => (tree: MdNode) => visit(tree, extensions, createContext())
+}
 
-  return {
-    html: imaged.replace(LONE_FIGURE, "$1"),
-    styles: extensions.flatMap((extension) => (used.has(extension) && extension.styles ? [extension.styles] : [])),
-  }
+export function extensionStyles(extensions: readonly Extension[]): string[] {
+  return extensions.flatMap((extension) => (extension.styles ? [extension.styles] : []))
 }

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { composeContent, renderBody, renderMarkdown } from "./render/document.ts"
+import { composeContent, renderMarkdown } from "./render/document.ts"
 import { stylesheet } from "./render/theme.ts"
 import { isValidId, securityHeaders } from "./protocol.ts"
 import { ARTIFACT_HOST, HEALTH_SERVICE, handleRequest, publicArtifactUrl, routeRequest, startServer } from "./server.ts"
@@ -84,74 +84,49 @@ describe("artifact host helpers", () => {
     expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, body: 5 })).toBe(false)
   })
 
-  test("wraps body with a gruvbox baseline and honors custom styles", async () => {
+  test("renders a titled, themed document", async () => {
     expect(stylesheet()).toContain("#282828")
-    expect(stylesheet()).toContain("#b8bb26")
-
-    const document = renderBody("<h1>hi</h1>")
-    expect(document).toContain("<!doctype html>")
+    const document = await renderMarkdown("# hi", { title: "<b>& \"x\"</b>" })
+    expect(document).toMatch(/^<!DOCTYPE html>/i)
     expect(document).toContain("<style>")
-    expect(document).toContain("<h1>hi</h1>")
-    expect(document).toContain("#282828")
-    expect(document).not.toContain("<title>")
-
-    const titled = renderBody("<h1>hi</h1>", { title: "My Page" })
-    expect(titled).toContain("<title>My Page</title>")
-
-    const escaped = renderBody("<h1>hi</h1>", { title: "<b>& \"x\"</b>" })
-    expect(escaped).toContain("<title>&lt;b&gt;&amp; &quot;x&quot;&lt;/b&gt;</title>")
-
-    const custom = renderBody("<h1>hi</h1>", { styles: "h1 { color: hotpink; }", title: "T" })
-    expect(custom).toContain("h1 { color: hotpink; }")
-    expect(custom).not.toContain("#282828")
+    expect(document).toMatch(/<h1[^>]*>hi<\/h1>/)
+    expect(document).toContain("--a-bg: #282828")
+    expect(document).toContain("<title>&lt;b&gt;&amp; &quot;x&quot;&lt;/b&gt;</title>")
   })
 
   test("renders Markdown and replaces the first matching patch string", async () => {
-    expect(await renderMarkdown("# Hello")).toContain("<h1>Hello</h1>")
+    expect(await renderMarkdown("# Hello")).toMatch(/<h1[^>]*>Hello<\/h1>/)
     expect(replaceFirst("one two two", "two", "three")).toBe("one three two")
     expect(() => replaceFirst("one", "missing", "x")).toThrow("patch search text not found")
   })
 
-  test("composes Markdown or HTML body and merges prior styles on edit", async () => {
-    const styled = await composeContent({ body: "<p>a</p>", styles: "p { color: red; }" }, {}, "Doc Title")
-    expect(styled.html).toContain("p { color: red; }")
-    expect(styled.html).toContain("<title>Doc Title</title>")
-    expect(styled.source).toEqual({ body: "<p>a</p>" })
-    expect(styled.styles).toBe("p { color: red; }")
+  test("composes Markdown and carries the prior Markdown and theme over on edit", async () => {
+    const first = await composeContent({ markdown: "# Raw", theme: "gruvbox-light" }, {}, "Doc Title")
+    expect(first.html).toMatch(/<h1[^>]*>Raw<\/h1>/)
+    expect(first.html).toContain("<title>Doc Title</title>")
+    expect(first).toMatchObject({ markdown: "# Raw", theme: "gruvbox-light" })
 
-    const plain = await composeContent({ body: "<p>a</p>" })
-    expect(plain.html).toContain("<style>")
-    expect(plain.source).toEqual({ body: "<p>a</p>" })
-    expect(plain.styles).toBeUndefined()
+    const retitled = await composeContent({}, { markdown: "# Old", theme: "gruvbox-light" }, "New Title")
+    expect(retitled.html).toMatch(/<h1[^>]*>Old<\/h1>/)
+    expect(retitled.html).toContain("--a-bg: #fbf1c7")
+    expect(retitled.html).toContain("<title>New Title</title>")
 
-    const markdown = await composeContent({ markdown: "# Raw" })
-    expect(markdown.html).toContain("<h1>Raw</h1>")
-    expect(markdown.source).toEqual({ markdown: "# Raw" })
+    const rethemed = await composeContent({ theme: "gruvbox-dark" }, { markdown: "# Old", theme: "gruvbox-light" })
+    expect(rethemed.theme).toBe("gruvbox-dark")
+    expect(rethemed.html).not.toContain("--a-bg: #fbf1c7")
 
-    const prior = { source: { body: "<p>old</p>" }, styles: "p { color: hotpink; }" }
-    const editedBody = await composeContent({ body: "<p>new</p>" }, prior, "New Title")
-    expect(editedBody.html).toContain("hotpink")
-    expect(editedBody.html).toContain("<p>new</p>")
-    expect(editedBody.html).toContain("<title>New Title</title>")
-
-    const editedStyles = await composeContent({ styles: "p { color: lime; }" }, prior)
-    expect(editedStyles.html).toContain("lime")
-    expect(editedStyles.html).toContain("<p>old</p>")
-
-    await expect(composeContent({})).rejects.toThrow()
-    await expect(composeContent({ markdown: "x", body: "y" })).rejects.toThrow()
-    await expect(composeContent({ styles: "p{}" })).rejects.toThrow()
+    await expect(composeContent({})).rejects.toThrow("provide markdown")
   })
 
-  test("loads Markdown and HTML body files", async () => {
+  test("loads Markdown files and refuses other files", async () => {
     const markdownPath = join(cacheRoot, "artifact.md")
     const htmlPath = join(cacheRoot, "artifact.html")
     writeFileSync(markdownPath, "# From file")
-    writeFileSync(htmlPath, "<canvas id=chart></canvas><script>drawChart()</script>")
+    writeFileSync(htmlPath, "<p>html</p>")
 
-    expect((await composeContent({ file: markdownPath })).source).toEqual({ markdown: "# From file" })
-    expect((await composeContent({ file: htmlPath })).source).toEqual({ body: expect.stringContaining("<canvas") })
-    await expect(composeContent({ file: markdownPath, body: "x" })).rejects.toThrow()
+    expect((await composeContent({ file: markdownPath })).markdown).toBe("# From file")
+    await expect(composeContent({ file: htmlPath })).rejects.toThrow(".md")
+    await expect(composeContent({ file: markdownPath, markdown: "x" })).rejects.toThrow("not both")
   })
 
   test("builds required security headers with quoted CSP", async () => {

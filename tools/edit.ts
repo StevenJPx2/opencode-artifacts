@@ -1,15 +1,7 @@
-import { composeContent, type ArtifactContent, type ComposedContent, type Source } from "../render/document.ts"
+import { composeContent, type ArtifactContent } from "../render/document.ts"
 import { isValidId } from "../protocol.ts"
-import {
-  DEFAULT_TTL_MINUTES,
-  readRecord,
-  recordSource,
-  sourceFields,
-  validateInput,
-  writeRecord,
-  type ArtifactRecord,
-} from "../store.ts"
 import { artifactResult, contentProps } from "../runtime.ts"
+import { DEFAULT_TTL_MINUTES, readRecord, validateInput, writeRecord, type ArtifactRecord } from "../store.ts"
 
 type Patch = { search: string; replace: string }
 
@@ -24,34 +16,13 @@ export function replaceFirst(value: string, search: string, replacement: string)
   const index = value.indexOf(search)
   if (index === -1) throw new Error("patch search text not found")
 
-  return `${value.slice(0, index)}${replacement}${value.slice(index + search.length)}`
-}
-
-function patchSource(source: Source, patch: Patch): Source {
-  return "markdown" in source
-    ? { markdown: replaceFirst(source.markdown, patch.search, patch.replace) }
-    : { body: replaceFirst(source.body, patch.search, patch.replace) }
-}
-
-// Records from before sources were stored only have html; those can still be patched but not re-rendered.
-async function nextContent(
-  current: ArtifactRecord,
-  content: ArtifactContent,
-  patch: Patch | undefined,
-  title: string,
-): Promise<ComposedContent | { html: string }> {
-  const source = recordSource(current)
-  const prior = { source, styles: current.styles, theme: current.theme }
-  if (patch === undefined) {
-    return source || Object.values(content).some((value) => value !== undefined) ? composeContent(content, prior, title) : { html: current.html }
-  }
-  if (!source) return { html: replaceFirst(current.html, patch.search, patch.replace) }
-  return composeContent(sourceFields(patchSource(source, patch)), prior, title)
+  return value.slice(0, index) + replacement + value.slice(index + search.length)
 }
 
 export const editTool = {
   name: "artifact_edit",
-  description: "Edit an existing artifact while keeping its URL and ID.",
+  description:
+    "Edit an existing artifact while keeping its URL and ID: new markdown or .md file, a patch (first exact match of search is replaced in the Markdown), title, theme or ttlMinutes.",
   input: {
     type: "object",
     properties: {
@@ -75,22 +46,25 @@ export const editTool = {
 
     const current = readRecord(id)
     if (!current) throw new Error("artifact not found or expired")
+    // Artifacts published as HTML before Markdown became the only format stay served until they expire.
+    if (current.markdown === undefined) throw new Error("this artifact was published as HTML and can no longer be edited; publish a new Markdown artifact instead")
+
     const hasContent = Object.values(content).some((value) => value !== undefined)
-    if (patch !== undefined && hasContent) {
-      throw new Error("provide either patch or file/markdown/body/styles/theme, not both")
-    }
+    if (patch !== undefined && hasContent) throw new Error("provide either patch or file/markdown/theme, not both")
     if (title === undefined && ttlMinutes === undefined && !hasContent && patch === undefined) {
-      throw new Error("provide a title, file, markdown, body, styles, theme, patch, or ttlMinutes change")
+      throw new Error("provide a title, file, markdown, theme, patch, or ttlMinutes change")
     }
 
     const nextTitle = title ?? current.title
-    const next = await nextContent(current, content, patch, nextTitle)
+    const next = await composeContent(
+      patch ? { markdown: replaceFirst(current.markdown, patch.search, patch.replace) } : content,
+      { markdown: current.markdown, theme: current.theme },
+      nextTitle,
+    )
     validateInput(nextTitle, next.html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
 
     const expiresAt = ttlMinutes === undefined ? current.expiresAt : Date.now() + ttlMinutes * 60_000
-    const record: ArtifactRecord = "source" in next
-      ? { title: nextTitle, html: next.html, ...sourceFields(next.source), styles: next.styles, theme: next.theme, expiresAt }
-      : { ...current, title: nextTitle, html: next.html, expiresAt }
+    const record: ArtifactRecord = { title: nextTitle, html: next.html, markdown: next.markdown, theme: next.theme, expiresAt }
     writeRecord(id, record)
     return { content: await artifactResult(id, record) }
   },

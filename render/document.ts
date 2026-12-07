@@ -1,50 +1,25 @@
 import { readFileSync } from "node:fs"
-import { escapeHtml } from "./escape.ts"
-import { applyExtensions, type Extension } from "./extension.ts"
+import { buildPage } from "./astro.ts"
+import { extensionStyles, type Extension } from "./extension.ts"
 import { charts } from "./extensions/chart.ts"
-import { addLightboxes, LIGHTBOX_STYLES } from "./lightbox.ts"
 import { localImages } from "./extensions/image.ts"
 import { mermaid } from "./extensions/mermaid.ts"
-import { stylesheet, type ThemeName } from "./theme.ts"
+import { addLightboxes, LIGHTBOX_STYLES } from "./lightbox.ts"
+import { DEFAULT_THEME, stylesheet, type ThemeName } from "./theme.ts"
 
 export const EXTENSIONS: readonly Extension[] = [mermaid, charts, localImages]
 
-// Custom styles replace the generated stylesheet entirely; theme picks the palette otherwise.
-export type Presentation = { title?: string | undefined; styles?: string | undefined; theme?: ThemeName | undefined }
+export type Presentation = { title?: string | undefined; theme?: ThemeName | undefined }
 
 export type ArtifactContent = {
   file?: string | undefined
   markdown?: string | undefined
-  body?: string | undefined
-  styles?: string | undefined
   theme?: ThemeName | undefined
 }
 
-export type Source = { markdown: string } | { body: string }
+export type ComposedContent = { html: string; markdown: string; theme?: ThemeName | undefined }
 
-export type ComposedContent = {
-  html: string
-  source: Source
-  styles?: string | undefined
-  theme?: ThemeName | undefined
-}
-
-export function renderBody(body: string, presentation: Presentation = {}, extensionStyles: readonly string[] = []): string {
-  const { title, styles, theme } = presentation
-  const titleTag = title ? `<title>${escapeHtml(title)}</title>\n` : ""
-
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-${titleTag}<style>${styles ?? stylesheet(theme, extensionStyles)}</style>
-</head>
-<body>${body}</body>
-</html>`
-}
-
-// Bun emits bare <table> tags; the wrapper is what scrolls on narrow screens.
+// Astro emits bare <table> tags; the wrapper is what scrolls on narrow screens.
 function wrapTables(html: string): string {
   return html.replaceAll("<table>", '<div class="artifact-table"><table>').replaceAll("</table>", "</table></div>")
 }
@@ -54,37 +29,30 @@ export async function renderMarkdown(
   presentation: Presentation = {},
   extensions: readonly Extension[] = EXTENSIONS,
 ): Promise<string> {
-  const { html, styles } = await applyExtensions(Bun.markdown.html(markdown), extensions)
-  const zoomable = html.includes(" data-zoom>")
-  return renderBody(wrapTables(addLightboxes(html)), presentation, zoomable ? [...styles, LIGHTBOX_STYLES] : styles)
+  const theme = presentation.theme ?? DEFAULT_THEME
+  const css = stylesheet(theme, [...extensionStyles(extensions), LIGHTBOX_STYLES])
+  const html = await buildPage({ markdown, title: presentation.title ?? "Artifact", theme, css }, extensions)
+  return wrapTables(addLightboxes(html))
 }
 
-export async function renderSource(source: Source, presentation: Presentation): Promise<string> {
-  return "markdown" in source ? renderMarkdown(source.markdown, presentation) : renderBody(source.body, presentation)
-}
-
-function chooseSource(content: ArtifactContent, prior: Source | undefined): Source {
-  const given = [content.file, content.markdown, content.body].filter((value) => value !== undefined)
-  if (given.length > 1) throw new Error("provide only one of file, markdown, or body")
-
+function chooseMarkdown(content: ArtifactContent, prior: string | undefined): string {
+  if (content.file !== undefined && content.markdown !== undefined) throw new Error("provide either file or markdown, not both")
   if (content.file !== undefined) {
-    const text = readFileSync(content.file, "utf8")
-    return /\.(md|markdown)$/i.test(content.file) ? { markdown: text } : { body: text }
+    if (!/\.(md|markdown)$/i.test(content.file)) throw new Error("file must be a Markdown (.md) file")
+    return readFileSync(content.file, "utf8")
   }
-  if (content.markdown !== undefined) return { markdown: content.markdown }
-  if (content.body !== undefined) return { body: content.body }
-  if (prior) return prior
-  throw new Error("provide markdown or body")
+  if (content.markdown !== undefined) return content.markdown
+  if (prior !== undefined) return prior
+  throw new Error("provide markdown or a .md file")
 }
 
-// New content wins; anything left out (source, styles, theme) carries over from the prior version.
+// New content wins; anything left out (Markdown, theme) carries over from the prior version.
 export async function composeContent(
   content: ArtifactContent,
-  prior: { source?: Source | undefined; styles?: string | undefined; theme?: ThemeName | undefined } = {},
+  prior: { markdown?: string | undefined; theme?: ThemeName | undefined } = {},
   title?: string,
 ): Promise<ComposedContent> {
-  const source = chooseSource(content, prior.source)
-  const styles = content.styles ?? prior.styles
+  const markdown = chooseMarkdown(content, prior.markdown)
   const theme = content.theme ?? prior.theme
-  return { html: await renderSource(source, { title, styles, theme }), source, styles, theme }
+  return { html: await renderMarkdown(markdown, { title, theme }), markdown, theme }
 }

@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { ID_LENGTH, MAX_HTML_BYTES, htmlBytes, isValidId } from "./protocol.ts"
-import type { Source } from "./render/document.ts"
 import { isThemeName, type ThemeName } from "./render/theme.ts"
 
 export const DEFAULT_TTL_MINUTES = 240
@@ -16,6 +15,7 @@ export type ArtifactRecord = {
   html: string
   expiresAt: number
   markdown?: string | undefined
+  // Only on records published as HTML before Markdown became the only format.
   body?: string | undefined
   styles?: string | undefined
   theme?: ThemeName | undefined
@@ -69,16 +69,6 @@ export function validateInput(title: string, html: string, ttlMinutes = DEFAULT_
 
 export function isExpired(record: Pick<ArtifactRecord, "expiresAt">, now = Date.now()): boolean {
   return record.expiresAt <= now
-}
-
-export function recordSource(record: ArtifactRecord): Source | undefined {
-  if (record.markdown !== undefined) return { markdown: record.markdown }
-  if (record.body !== undefined) return { body: record.body }
-  return undefined
-}
-
-export function sourceFields(source: Source): Pick<ArtifactRecord, "markdown" | "body"> {
-  return "markdown" in source ? { markdown: source.markdown } : { body: source.body }
 }
 
 export function artifactDirectory(): string {

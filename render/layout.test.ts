@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { deflateSync } from "node:zlib"
-import { EXTENSIONS, renderBody, renderMarkdown } from "./document.ts"
+import { EXTENSIONS, renderMarkdown } from "./document.ts"
 import { findChrome, findOverflows, VIEWPORT_WIDTHS, type LayoutCase, type Overflow } from "./layout-harness.ts"
 import { THEME_NAMES } from "./theme.ts"
 
@@ -100,7 +100,7 @@ async function buildCases(): Promise<LayoutCase[]> {
   for (const theme of THEME_NAMES) {
     cases.push({ name: "theme: " + theme, html: await renderMarkdown(Object.values(ELEMENT_FIXTURES).join("\n\n"), { theme }) })
   }
-  cases.push({ name: "html body: bare wide table", html: renderBody("<table><tr>" + "<td>cell value</td>".repeat(30) + "</tr></table>") })
+  cases.push({ name: "raw html: bare wide table", html: await renderMarkdown("<table><tr>" + "<td>cell value</td>".repeat(30) + "</tr></table>") })
   return cases
 }
 
@@ -109,7 +109,7 @@ const CASE_NAMES = [
   ...Object.keys(EXTENSION_FIXTURES).map((name) => "extension: " + name),
   ...Object.keys(ELEMENT_FIXTURES).map((name) => "element: " + name),
   ...THEME_NAMES.map((theme) => "theme: " + theme),
-  "html body: bare wide table",
+  "raw html: bare wide table",
 ]
 
 describe("artifact layout fits the screen", () => {
@@ -131,7 +131,7 @@ describe("artifact layout fits the screen", () => {
   }, 120_000)
 
   test("the harness detects a page that is too wide", async () => {
-    const canary = { name: "canary", html: renderBody('<div style="width:2000px">too wide</div>') }
+    const canary = { name: "canary", html: '<!doctype html><meta name="viewport" content="width=device-width"><div style="width:2000px">too wide</div>' }
     const found = await findOverflows(chrome, [canary], [375])
     expect(found).toHaveLength(1)
     expect(found[0]?.offenders).toContain("div")
