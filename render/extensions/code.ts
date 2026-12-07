@@ -1,16 +1,5 @@
 import { codeToHtml, isSupportedLanguage, type Theme } from "@pierre/highlights"
-import {
-  catppuccinLatte,
-  catppuccinMocha,
-  gruvboxDarkMedium,
-  gruvboxLightMedium,
-  nord,
-  rosePine,
-  rosePineDawn,
-  solarizedDark,
-  solarizedLight,
-  tokyoNight,
-} from "@pierre/highlights/themes"
+import { catppuccinLatte, catppuccinMocha, gruvboxDarkMedium, gruvboxLightMedium, tokyoNight } from "@pierre/highlights/themes"
 import { escapeHtml } from "../escape.ts"
 import type { Extension } from "../extension.ts"
 import { FAMILIES } from "../palettes.ts"
@@ -22,12 +11,7 @@ const SYNTAX: Record<string, Theme> = {
   "gruvbox-light": gruvboxLightMedium,
   "catppuccin-dark": catppuccinMocha,
   "catppuccin-light": catppuccinLatte,
-  "rose-pine-dark": rosePine,
-  "rose-pine-light": rosePineDawn,
-  "solarized-dark": solarizedDark,
-  "solarized-light": solarizedLight,
   "tokyo-night-dark": tokyoNight,
-  "nord-dark": nord,
 }
 
 const PREFIX = "--hls-"

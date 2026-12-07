@@ -18,7 +18,7 @@ afterAll(() => {
 describe("artifact themes", () => {
   test("every palette is in every page, selected by data-palette and data-mode", async () => {
     const css = stylesheet()
-    for (const family of ["gruvbox", "catppuccin", "rose-pine", "solarized", "tokyo-night", "nord"]) {
+    for (const family of ["gruvbox", "catppuccin", "tokyo-night"]) {
       expect(css).toContain(':root[data-palette="' + family + '"][data-mode="auto"]')
     }
     expect(css).toContain('@media (prefers-color-scheme: light) {\n:root[data-palette="gruvbox"][data-mode="auto"]')
@@ -28,9 +28,18 @@ describe("artifact themes", () => {
 
   test("theme names resolve to a family and mode", () => {
     expect(resolveTheme("gruvbox")).toEqual({ family: "gruvbox", mode: "auto" })
-    expect(resolveTheme("rose-pine-light")).toEqual({ family: "rose-pine", mode: "light" })
+    expect(resolveTheme("catppuccin-light")).toEqual({ family: "catppuccin", mode: "light" })
     expect(resolveTheme("tokyo-night")).toEqual({ family: "tokyo-night", mode: "dark" })
-    expect(THEME_NAMES).not.toContain("nord-light")
+    expect(THEME_NAMES).toEqual([
+      "gruvbox",
+      "gruvbox-dark",
+      "gruvbox-light",
+      "catppuccin",
+      "catppuccin-dark",
+      "catppuccin-light",
+      "tokyo-night",
+      "tokyo-night-dark",
+    ])
   })
 
   test("every palette role becomes a variable the base styles can use", async () => {
@@ -39,8 +48,9 @@ describe("artifact themes", () => {
       expect(variables).toContain(role)
     }
     expect(isThemeName("gruvbox-light")).toBe(true)
-    expect(isThemeName("solarized")).toBe(true)
-    expect(isThemeName("nord-light")).toBe(false)
+    expect(isThemeName("tokyo-night")).toBe(true)
+    expect(isThemeName("tokyo-night-light")).toBe(false)
+    expect(isThemeName("nord")).toBe(false)
     expect(isThemeName("toString")).toBe(false)
   })
 
@@ -54,18 +64,10 @@ describe("artifact code blocks", () => {
     const html = await renderMarkdown(F + "ts\nconst a = 1 < 2\n" + F)
     expect(html).toContain('<span class="artifact-code-lang">ts</span>')
     expect(html).toContain('class="artifact-copy" hidden')
-    for (const key of [
-      "gruvbox-dark",
-      "gruvbox-light",
-      "catppuccin-light",
-      "rose-pine-dark",
-      "solarized-light",
-      "tokyo-night-dark",
-      "nord-dark",
-    ]) {
+    for (const key of ["gruvbox-dark", "gruvbox-light", "catppuccin-light", "tokyo-night-dark"]) {
       expect(html).toContain("--hls-" + key + ":")
     }
-    expect(html).toContain(':root[data-palette="nord"][data-mode="dark"] .highlights span')
+    expect(html).toContain(':root[data-palette="tokyo-night"][data-mode="dark"] .highlights span')
   })
 
   test("unknown or missing languages stay plain, escaped code", async () => {

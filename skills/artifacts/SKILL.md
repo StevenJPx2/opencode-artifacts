@@ -73,9 +73,9 @@ automatically. A `title` becomes the chart's caption. Limit: 50,000 characters.
 ## Themes
 
 `theme` sets the starting palette; readers can switch and their choice is remembered. Families:
-`gruvbox` (default), `catppuccin`, `rose-pine`, `solarized`, `tokyo-night`, `nord`. A family
+`gruvbox` (default), `catppuccin` and `tokyo-night`. A family
 alone follows the reader's light/dark setting; add `-dark` or `-light` to pin one where the
-family has it (`tokyo-night` and `nord` are dark only).
+family has it (`tokyo-night` is dark only).
 
 ## Errors
 

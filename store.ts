@@ -92,6 +92,8 @@ export function writeRecord(id: string, record: ArtifactRecord): void {
 function loadLive(path: string, now: number): ArtifactRecord | null {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path, "utf8"))
+    // A palette family can be retired; its records keep their built page and drop the theme name.
+    if (typeof parsed === "object" && parsed !== null && "theme" in parsed && !isThemeName(parsed.theme)) delete parsed.theme
     if (isValidRecord(parsed) && !isExpired(parsed, now)) return parsed
   } catch {
     // corrupt JSON is removed below

@@ -1,8 +1,7 @@
 import type { Palette } from "./theme.ts"
 
 // Official colours of each family, assigned to the roles in Palette. Sources:
-// gruvbox (WebTUI), catppuccin.com/palette, rosepinetheme.com/palette, ethanschoonover.com/solarized,
-// github.com/folke/tokyonight.nvim, nordtheme.com.
+// gruvbox (WebTUI), catppuccin.com/palette, github.com/folke/tokyonight.nvim.
 
 const GRUVBOX_DARK: Palette = {
   bg: "#282828",
@@ -96,98 +95,6 @@ const CATPPUCCIN_LATTE: Palette = {
   series6: "#fe640b",
 }
 
-const ROSE_PINE: Palette = {
-  bg: "#191724",
-  surface: "#1f1d2e",
-  border: "#403d52",
-  borderStrong: "#524f67",
-  fg: "#e0def4",
-  fgStrong: "#ffffff",
-  muted: "#908caa",
-  heading: "#ebbcba",
-  link: "#9ccfd8",
-  linkHover: "#c4a7e7",
-  code: "#f6c177",
-  accent: "#ebbcba",
-  line: "#9ccfd8",
-  danger: "#eb6f92",
-  series1: "#f6c177",
-  series2: "#9ccfd8",
-  series3: "#ebbcba",
-  series4: "#c4a7e7",
-  series5: "#31748f",
-  series6: "#eb6f92",
-}
-
-const ROSE_PINE_DAWN: Palette = {
-  bg: "#faf4ed",
-  surface: "#f2e9e1",
-  border: "#dfdad9",
-  borderStrong: "#cecacd",
-  fg: "#575279",
-  fgStrong: "#2c2944",
-  muted: "#797593",
-  heading: "#d7827e",
-  link: "#286983",
-  linkHover: "#907aa9",
-  code: "#ea9d34",
-  accent: "#d7827e",
-  line: "#286983",
-  danger: "#b4637a",
-  series1: "#ea9d34",
-  series2: "#286983",
-  series3: "#d7827e",
-  series4: "#907aa9",
-  series5: "#56949f",
-  series6: "#b4637a",
-}
-
-const SOLARIZED_DARK: Palette = {
-  bg: "#002b36",
-  surface: "#073642",
-  border: "#0d4a59",
-  borderStrong: "#586e75",
-  fg: "#839496",
-  fgStrong: "#93a1a1",
-  muted: "#657b83",
-  heading: "#b58900",
-  link: "#268bd2",
-  linkHover: "#2aa198",
-  code: "#cb4b16",
-  accent: "#859900",
-  line: "#268bd2",
-  danger: "#dc322f",
-  series1: "#b58900",
-  series2: "#268bd2",
-  series3: "#859900",
-  series4: "#d33682",
-  series5: "#2aa198",
-  series6: "#cb4b16",
-}
-
-const SOLARIZED_LIGHT: Palette = {
-  bg: "#fdf6e3",
-  surface: "#eee8d5",
-  border: "#e0d9c3",
-  borderStrong: "#93a1a1",
-  fg: "#657b83",
-  fgStrong: "#073642",
-  muted: "#839496",
-  heading: "#b58900",
-  link: "#268bd2",
-  linkHover: "#2aa198",
-  code: "#cb4b16",
-  accent: "#859900",
-  line: "#268bd2",
-  danger: "#dc322f",
-  series1: "#b58900",
-  series2: "#268bd2",
-  series3: "#859900",
-  series4: "#d33682",
-  series5: "#2aa198",
-  series6: "#cb4b16",
-}
-
 const TOKYO_NIGHT: Palette = {
   bg: "#1a1b26",
   surface: "#24283b",
@@ -211,35 +118,9 @@ const TOKYO_NIGHT: Palette = {
   series6: "#ff9e64",
 }
 
-const NORD: Palette = {
-  bg: "#2e3440",
-  surface: "#3b4252",
-  border: "#434c5e",
-  borderStrong: "#4c566a",
-  fg: "#d8dee9",
-  fgStrong: "#eceff4",
-  muted: "#9aa3b5",
-  heading: "#88c0d0",
-  link: "#81a1c1",
-  linkHover: "#8fbcbb",
-  code: "#d08770",
-  accent: "#a3be8c",
-  line: "#81a1c1",
-  danger: "#bf616a",
-  series1: "#ebcb8b",
-  series2: "#81a1c1",
-  series3: "#a3be8c",
-  series4: "#b48ead",
-  series5: "#8fbcbb",
-  series6: "#d08770",
-}
-
 // A family lists the schemes it has; one with both follows the reader's light/dark setting by default.
 export const FAMILIES = {
   gruvbox: { label: "Gruvbox", dark: GRUVBOX_DARK, light: GRUVBOX_LIGHT },
   catppuccin: { label: "Catppuccin", dark: CATPPUCCIN_MOCHA, light: CATPPUCCIN_LATTE },
-  "rose-pine": { label: "Rosé Pine", dark: ROSE_PINE, light: ROSE_PINE_DAWN },
-  solarized: { label: "Solarized", dark: SOLARIZED_DARK, light: SOLARIZED_LIGHT },
   "tokyo-night": { label: "Tokyo Night", dark: TOKYO_NIGHT },
-  nord: { label: "Nord", dark: NORD },
 } as const satisfies Record<string, { label: string; dark?: Palette; light?: Palette }>

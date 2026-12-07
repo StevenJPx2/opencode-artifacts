@@ -143,6 +143,17 @@ describe("artifact host helpers", () => {
     expect(scriptHashes).not.toContain(hashOf("alert(1)"))
   })
 
+  test("records with a retired palette keep loading, without the theme name", () => {
+    const id = createId()
+    writeFileSync(
+      artifactPath(id),
+      JSON.stringify({ title: "Old", html: "<p>old</p>", markdown: "old", theme: "nord", expiresAt: Date.now() + 60_000 }),
+    )
+    const record = readRecord(id)
+    expect(record).toMatchObject({ title: "Old", html: "<p>old</p>" })
+    expect(record?.theme).toBeUndefined()
+  })
+
   test("artifact_publish lists the blocks that failed to render in its result", async () => {
     const server = startServer(0)
     process.env.OPENCODE_ARTIFACT_PORT = String(server.port)
