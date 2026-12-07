@@ -1,11 +1,9 @@
 import { collectImages } from "../images.ts"
 import { ID_LENGTH, MAX_TITLE_CHARS } from "../protocol.ts"
-import { ArtifactExists, pushArtifact, remoteConfig, remoteUrl } from "../remote.ts"
+import { pushArtifact, remember, remoteConfig, remoteUrl } from "../remote.ts"
 import { DEFAULT_TTL_MINUTES, chooseMarkdown, contentProps, expiresAfter, type ArtifactContent } from "./content.ts"
 
 type PublishArgs = ArtifactContent & { title: string; ttlMinutes?: number }
-
-const ID_ATTEMPTS = 3
 
 function createId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(ID_LENGTH / 2))
@@ -37,15 +35,9 @@ export const publishTool = {
     const markdown = chooseMarkdown(content)
     const request = { title, markdown, theme, expiresAt, images: collectImages(markdown) }
     const remote = remoteConfig()
-    // A random id can collide with a live artifact; the Worker refuses and another id is tried.
-    for (let attempt = 1; ; attempt++) {
-      const id = createId()
-      try {
-        const { problems } = await pushArtifact(remote, id, request, true)
-        return { content: JSON.stringify({ id, url: remoteUrl(remote, id), expiresAt, problems }) }
-      } catch (error) {
-        if (!(error instanceof ArtifactExists) || attempt >= ID_ATTEMPTS) throw error
-      }
-    }
+    const id = createId()
+    const { problems } = await pushArtifact(remote, id, request)
+    remember(id, request)
+    return { content: JSON.stringify({ id, url: remoteUrl(remote, id), expiresAt, problems }) }
   },
 } as const

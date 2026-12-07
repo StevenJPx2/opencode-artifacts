@@ -37,8 +37,13 @@ The plugin is a thin client. It sends the Markdown, title, theme, expiry and any
 Markdown names (read from disk, base64) to the Worker. The Worker (`site/`, Astro on Cloudflare)
 renders the Markdown, stores the source and the rendered body in Workers KV, and answers with the
 `problems`. Viewing a page wraps the stored body in the layout. A page rendered by an older deploy is
-rendered again when viewed, so rendering fixes reach every live artifact. Edits fetch the stored
-source (`GET /<id>?source`), change it, and send it again.
+rendered again when viewed, so rendering fixes reach every live artifact.
+
+The Worker replies once the page is rendered and saves it to KV after the reply (KV writes take
+about 0.4 s), so a publish or edit takes about 0.1 s. A new link can 404 for a moment, and an edit
+can take a few seconds to show, since KV caches reads at the edge. Edits start from the Markdown the
+plugin last sent for that id, falling back to the stored source (`GET /<id>?source`), so quick edits
+in a row never drop one. New ids are 8 hex characters; publishing does not check for a collision.
 
 Pages run only the head script (allowed by hash) and the bundled chrome from `/_astro`, and make no
 network requests.

@@ -9,10 +9,11 @@ const { id } = Astro.params
 if (!isValidId(id)) return new Response("Not found", { status: 404 })
 
 const { method } = Astro.request
+const later = (work: Promise<unknown>) => Astro.locals.cfContext.waitUntil(work)
 const reading = (method === "GET" || method === "HEAD") && !Astro.url.searchParams.has("source")
-if (!reading) return handleWrite(env.ARTIFACTS, env.WRITE_TOKEN, id, Astro.request)
+if (!reading) return handleWrite(env.ARTIFACTS, env.WRITE_TOKEN, id, Astro.request, later)
 
-const view = await loadForView(env.ARTIFACTS, id, (work) => Astro.locals.cfContext.waitUntil(work))
+const view = await loadForView(env.ARTIFACTS, id, later)
 if (!view) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } })
 if (view.kind === "legacy") return new Response(method === "HEAD" ? null : view.html, { headers: legacyHeaders(view.scriptHashes) })
 

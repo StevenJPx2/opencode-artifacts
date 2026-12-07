@@ -1,5 +1,5 @@
 import { isValidId } from "../protocol.ts"
-import { remoteConfig, removeArtifact } from "../remote.ts"
+import { forget, remoteConfig, removeArtifact } from "../remote.ts"
 
 export const deleteTool = {
   name: "artifact_delete",
@@ -14,6 +14,7 @@ export const deleteTool = {
     const { id } = raw as { id: string }
     if (!isValidId(id)) throw new Error("invalid artifact id")
     await removeArtifact(remoteConfig(), id)
+    forget(id)
     return { content: JSON.stringify({ id, deleted: true }) }
   },
 } as const

@@ -120,7 +120,14 @@ function json(value: unknown, status = 200): Response {
 }
 
 // PUT renders and stores, DELETE removes, GET ?source returns what an edit starts from.
-export async function handleWrite(kv: ArtifactKV, token: string, id: string, request: Request, now = Date.now()): Promise<Response> {
+export async function handleWrite(
+  kv: ArtifactKV,
+  token: string,
+  id: string,
+  request: Request,
+  later: (work: Promise<unknown>) => void,
+  now = Date.now(),
+): Promise<Response> {
   if (!(await authorized(request, token))) return new Response("Unauthorized", { status: 401 })
   if (request.method === "DELETE") {
     await kv.delete(id)
@@ -134,12 +141,11 @@ export async function handleWrite(kv: ArtifactKV, token: string, id: string, req
   }
   if (request.method !== "PUT") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD, PUT, DELETE" } })
 
-  // A new artifact never replaces one that exists; the plugin picks another id.
-  if (new URL(request.url).searchParams.has("create") && (await load(kv, id))) return new Response("Exists", { status: 409 })
   const body = await readJson(request)
   if (!isPublishRequest(body)) return new Response("Invalid artifact", { status: 400 })
   const theme = body.theme !== undefined && isThemeName(body.theme) ? body.theme : undefined
   const artifact = await render({ ...body, theme })
-  await store(kv, id, artifact, now)
+  // KV writes go to its central stores (~0.4 s); the reply does not wait for them.
+  later(store(kv, id, artifact, now))
   return json({ problems: artifact.problems } satisfies PublishResponse)
 }

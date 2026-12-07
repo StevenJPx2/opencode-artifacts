@@ -1,6 +1,6 @@
 import { collectImages } from "../images.ts"
 import { isValidId } from "../protocol.ts"
-import { fetchSource, pushArtifact, remoteConfig, remoteUrl } from "../remote.ts"
+import { currentSource, pushArtifact, remember, remoteConfig, remoteUrl } from "../remote.ts"
 import { chooseMarkdown, contentProps, expiresAfter, type ArtifactContent } from "./content.ts"
 import { checkTitle } from "./publish.ts"
 
@@ -45,13 +45,14 @@ export const editTool = {
     }
 
     const remote = remoteConfig()
-    const current = await fetchSource(remote, id)
+    const current = await currentSource(remote, id)
     const nextTitle = title ?? current.title
     checkTitle(nextTitle)
     const markdown = patch ? replaceFirst(current.markdown, patch.search, patch.replace) : chooseMarkdown(content, current.markdown)
     const expiresAt = ttlMinutes === undefined ? current.expiresAt : expiresAfter(ttlMinutes)
     const request = { title: nextTitle, markdown, theme: theme ?? current.theme, expiresAt, images: collectImages(markdown) }
-    const { problems } = await pushArtifact(remote, id, request, false)
+    const { problems } = await pushArtifact(remote, id, request)
+    remember(id, request)
     return { content: JSON.stringify({ id, url: remoteUrl(remote, id), expiresAt, problems }) }
   },
 } as const

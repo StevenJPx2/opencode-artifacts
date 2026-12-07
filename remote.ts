@@ -27,21 +27,17 @@ export function remoteUrl(remote: Remote, id: string): string {
   return `${remote.baseUrl}/${id}`
 }
 
-export class ArtifactExists extends Error {}
-
 async function send(remote: Remote, path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set("Authorization", `Bearer ${remote.token}`)
   const response = await fetch(remote.baseUrl + path, { ...init, headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-  if (response.status === 409) throw new ArtifactExists()
   if (response.status === 404) throw new Error("artifact not found or expired")
   if (!response.ok) throw new Error(`artifact Worker answered ${response.status} ${await response.text()}`.trim())
   return response
 }
 
-// create refuses to replace an existing artifact (a new id collided); edits replace theirs.
-export async function pushArtifact(remote: Remote, id: string, request: PublishRequest, create: boolean): Promise<PublishResponse> {
-  const response = await send(remote, "/" + id + (create ? "?create" : ""), {
+export async function pushArtifact(remote: Remote, id: string, request: PublishRequest): Promise<PublishResponse> {
+  const response = await send(remote, "/" + id, {
     method: "PUT",
     headers: { "Content-Type": "application/json", "Content-Encoding": "gzip" },
     body: gzipSync(JSON.stringify(request)),
@@ -49,10 +45,26 @@ export async function pushArtifact(remote: Remote, id: string, request: PublishR
   return (await response.json()) as PublishResponse
 }
 
-export async function fetchSource(remote: Remote, id: string): Promise<ArtifactSource> {
+async function fetchSource(remote: Remote, id: string): Promise<ArtifactSource> {
   return (await (await send(remote, "/" + id + "?source", { method: "GET" })).json()) as ArtifactSource
 }
 
 export async function removeArtifact(remote: Remote, id: string): Promise<void> {
   await send(remote, "/" + id, { method: "DELETE" })
+}
+
+// What this process last sent for each artifact. KV reads can lag a write by seconds, so edits start
+// from this rather than the Worker's copy, and a quick second edit never drops the first.
+const sent = new Map<string, ArtifactSource>()
+
+export function remember(id: string, { title, markdown, theme, expiresAt }: PublishRequest): void {
+  sent.set(id, { title, markdown, theme, expiresAt })
+}
+
+export function forget(id: string): void {
+  sent.delete(id)
+}
+
+export async function currentSource(remote: Remote, id: string): Promise<ArtifactSource> {
+  return sent.get(id) ?? fetchSource(remote, id)
 }

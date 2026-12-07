@@ -1,9 +1,10 @@
 // The contract between the plugin and the Worker (site/). Keep it free of Node and Bun APIs: the
 // Worker bundles this file too.
 
-export const ID_LENGTH = 6
-const ID_HEX = `[0-9a-f]{${ID_LENGTH}}`
-const ID_PATTERN = new RegExp(`^${ID_HEX}$`)
+// New ids are 8 hex characters, too many to collide in practice, so publishing never checks for
+// one; links from before are 6.
+export const ID_LENGTH = 8
+const ID_PATTERN = /^(?:[0-9a-f]{6}|[0-9a-f]{8})$/
 const MAX_MARKDOWN_BYTES = 1_000_000
 export const MAX_TITLE_CHARS = 200
 export const MAX_IMAGES = 50
