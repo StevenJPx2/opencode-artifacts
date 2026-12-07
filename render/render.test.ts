@@ -86,7 +86,7 @@ describe("artifact Mermaid fences", () => {
 ${diagram}
 \`\`\``)
     expect(html).toContain("<h1>Diagram</h1>")
-    expect(html).toContain('id="mermaid1" class="artifact-mermaid" data-diagram="mermaid1"')
+    expect(html).toContain('id="mermaid1" class="artifact-mermaid artifact-zoom" data-diagram="mermaid1"')
     expect(html).toContain("<svg")
     expect(html).toContain("ondine-flowchart")
     expect(html).toContain("</svg>")
@@ -245,7 +245,7 @@ describe("artifact charts", () => {
 
   test("renders a Vega-Lite fence as a themed SVG in a captioned box", async () => {
     const html = await renderMarkdown(F + "chart\n" + spec() + "\n" + F)
-    expect(html).toContain('<figure id="chart1" class="artifact-chart">')
+    expect(html).toContain('<figure id="chart1" class="artifact-chart artifact-zoom">')
     expect(html).toContain("<figcaption>Revenue &lt;by&gt; region</figcaption>")
     expect(html).toContain("<svg")
     expect(html).toContain("fill:var(--a-series-1)")
@@ -286,5 +286,22 @@ describe("artifact layout", () => {
     expect(css).toContain(".artifact-table { max-width: 100%; overflow-x: auto;")
     expect(css).toContain(":not(.artifact-table) > table { display: block; max-width: 100%; overflow-x: auto; }")
     expect(css).toContain("@media (max-width: 40rem)")
+  })
+})
+
+describe("artifact lightbox", () => {
+  test("diagrams and charts open full screen through their own fragment", async () => {
+    const html = await renderMarkdown(F + "mermaid\nflowchart LR\n  A --> B\n" + F)
+    expect(html).toContain('<a id="mermaid1-at" class="artifact-zoom-anchor"></a><figure id="mermaid1"')
+    expect(html).toContain('<a class="artifact-zoom-open" href="#mermaid1" aria-label="Expand"></a>')
+    expect(html).toContain('<a class="artifact-zoom-close" href="#mermaid1-at" aria-label="Close">')
+    expect(html).toContain(".artifact-zoom:target {")
+    expect(html).not.toContain("<script")
+  })
+
+  test("error blocks and plain pages get no lightbox", async () => {
+    const broken = await renderMarkdown(F + "mermaid\nflowchart LR\n  A -->\n" + F)
+    expect(broken).not.toContain("artifact-zoom")
+    expect(await renderMarkdown("# Plain")).not.toContain("artifact-zoom")
   })
 })

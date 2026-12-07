@@ -26,7 +26,7 @@ export function renderMermaid(source: string, id: string): string {
   try {
     const { svg } = renderDiagram(trimmed, { idPrefix: id, limit: MAX_MERMAID_SOURCE_CHARS, outputLimit: MAX_MERMAID_SVG_CHARS })
     if (svg.length > MAX_MERMAID_SVG_CHARS) return errorBlock(id, "rendered SVG is too large")
-    return `<figure id="${escapeHtml(id)}" class="artifact-mermaid" data-diagram="${escapeHtml(id)}">${svg}</figure>`
+    return `<figure id="${escapeHtml(id)}" class="artifact-mermaid" data-diagram="${escapeHtml(id)}" data-zoom>${svg}</figure>`
   } catch (error) {
     return errorBlock(id, describeError(error))
   }

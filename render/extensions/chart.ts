@@ -118,7 +118,7 @@ export async function renderChart(source: string, id: string): Promise<string> {
     if (svg.length > MAX_CHART_SVG_CHARS) return errorBlock(id, "rendered SVG is too large")
 
     const label = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ""
-    return `<figure id="${escapeHtml(id)}" class="artifact-chart">${label}${svg}</figure>`
+    return `<figure id="${escapeHtml(id)}" class="artifact-chart" data-zoom>${label}${svg}</figure>`
   } catch (error) {
     return errorBlock(id, error instanceof Error ? error.message : String(error))
   }

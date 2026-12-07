@@ -1,0 +1,106 @@
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+// Phone, large phone, tablet and desktop widths every artifact must fit.
+export const VIEWPORT_WIDTHS = [320, 375, 414, 768, 1280] as const
+
+export type LayoutCase = { name: string; html: string }
+
+export type Overflow = {
+  case: string
+  width: number
+  scrollWidth: number
+  // Outermost elements sticking out past the viewport outside any scroll container.
+  offenders: string[]
+}
+
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+]
+
+export function findChrome(): string | undefined {
+  return CHROME_CANDIDATES.find((path): path is string => path !== undefined && existsSync(path))
+}
+
+function attribute(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;")
+}
+
+// Runs inside the page: srcdoc frames share the parent's origin, so their documents are readable.
+const MEASURE = String.raw`
+function measure(frame) {
+  const doc = frame.contentDocument
+  const root = doc.documentElement
+  const limit = root.clientWidth + 0.5
+  const clipped = (el) => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowX
+      if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return true
+    }
+    return false
+  }
+  const offenders = []
+  for (const el of doc.body.querySelectorAll("*")) {
+    if (el.getBoundingClientRect().right <= limit || clipped(el)) continue
+    const parent = el.parentElement
+    if (parent && parent !== doc.body && parent.getBoundingClientRect().right > limit && !clipped(parent)) continue
+    offenders.push(el.tagName.toLowerCase() + (el.className && el.className.baseVal === undefined && el.className ? "." + String(el.className).split(" ").join(".") : ""))
+  }
+  return { case: frame.dataset.case, width: Number(frame.dataset.width), scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, offenders }
+}
+addEventListener("load", () => {
+  const results = [...document.querySelectorAll("iframe")].map(measure)
+  document.getElementById("result").textContent = JSON.stringify(results)
+})
+`
+
+function harnessPage(cases: readonly LayoutCase[], widths: readonly number[]): string {
+  const frames = cases.flatMap((layoutCase) =>
+    widths.map(
+      (width) =>
+        '<iframe data-case="' + attribute(layoutCase.name) + '" data-width="' + width + '" style="width:' + width +
+        'px;height:900px;border:0;display:block" srcdoc="' + attribute(layoutCase.html) + '"></iframe>',
+    ),
+  )
+  return "<!doctype html><html><body><pre id=\"result\"></pre>" + frames.join("") + "<script>" + MEASURE + "</script></body></html>"
+}
+
+type Measurement = Overflow & { clientWidth: number }
+
+// Loads every case at every width in one headless Chrome run and returns the ones wider than the screen.
+export async function findOverflows(
+  chrome: string,
+  cases: readonly LayoutCase[],
+  widths: readonly number[] = VIEWPORT_WIDTHS,
+): Promise<Overflow[]> {
+  const directory = mkdtempSync(join(tmpdir(), "artifact-layout-"))
+  try {
+    const page = join(directory, "harness.html")
+    writeFileSync(page, harnessPage(cases, widths))
+    const chromeProcess = Bun.spawn(
+      [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--user-data-dir=" + join(directory, "profile"),
+        "--virtual-time-budget=10000", "--dump-dom", "file://" + page],
+      { stdout: "pipe", stderr: "ignore" },
+    )
+    const timeout = setTimeout(() => chromeProcess.kill(), 60_000)
+    const dom = await new Response(chromeProcess.stdout).text()
+    clearTimeout(timeout)
+
+    const json = dom.match(/<pre id="result">([^<]*)<\/pre>/)?.[1]
+    if (!json) throw new Error("layout harness produced no measurements")
+    const measured = JSON.parse(json.replaceAll("&quot;", '"').replaceAll("&amp;", "&")) as Measurement[]
+    if (measured.length !== cases.length * widths.length) throw new Error("layout harness measured " + measured.length + " frames")
+
+    return measured
+      .filter((m) => m.scrollWidth > m.clientWidth)
+      .map(({ clientWidth: _clientWidth, ...overflow }) => overflow)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+}

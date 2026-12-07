@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { escapeHtml } from "./escape.ts"
 import { applyExtensions, type Extension } from "./extension.ts"
 import { charts } from "./extensions/chart.ts"
+import { addLightboxes, LIGHTBOX_STYLES } from "./lightbox.ts"
 import { localImages } from "./extensions/image.ts"
 import { mermaid } from "./extensions/mermaid.ts"
 import { stylesheet, type ThemeName } from "./theme.ts"
@@ -54,7 +55,8 @@ export async function renderMarkdown(
   extensions: readonly Extension[] = EXTENSIONS,
 ): Promise<string> {
   const { html, styles } = await applyExtensions(Bun.markdown.html(markdown), extensions)
-  return renderBody(wrapTables(html), presentation, styles)
+  const zoomable = html.includes(" data-zoom>")
+  return renderBody(wrapTables(addLightboxes(html)), presentation, zoomable ? [...styles, LIGHTBOX_STYLES] : styles)
 }
 
 export async function renderSource(source: Source, presentation: Presentation): Promise<string> {
