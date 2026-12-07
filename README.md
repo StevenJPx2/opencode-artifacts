@@ -63,7 +63,7 @@ network requests.
 ## Deploying the Worker
 
 ```sh
-cd site
+cd site && bun install   # the site has its own dependencies; the plugin needs none of them
 openssl rand -hex 32 > ~/.config/opencode/artifacts/worker-token && chmod 600 ~/.config/opencode/artifacts/worker-token
 npx wrangler secret put WRITE_TOKEN < ~/.config/opencode/artifacts/worker-token
 npm run deploy   # astro build && wrangler deploy
