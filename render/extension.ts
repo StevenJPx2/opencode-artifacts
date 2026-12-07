@@ -19,6 +19,8 @@ export type Extension = {
   fences?: Record<string, (source: string, ctx: RenderContext) => string | Promise<string>>
   // Renders any code block no fence handler claimed; the first extension with one wins.
   code?: (source: string, lang: string | undefined, ctx: RenderContext) => string
+  // Sees each raw HTML block or inline tag; returning HTML replaces it.
+  html?: (value: string, ctx: RenderContext) => string | undefined
   image?: (image: MarkdownImage, ctx: RenderContext) => string | undefined | Promise<string | undefined>
   styles?: string
 }
@@ -58,6 +60,12 @@ async function renderNode(node: MdNode, extensions: readonly Extension[], ctx: R
     const render = lang ? extensions.find((extension) => extension.fences?.[lang])?.fences?.[lang] : undefined
     if (render) return render(node.value ?? "", ctx)
     return extensions.find((extension) => extension.code)?.code?.(node.value ?? "", lang, ctx)
+  }
+  if (node.type === "html") {
+    for (const extension of extensions) {
+      const rendered = extension.html?.(node.value ?? "", ctx)
+      if (rendered !== undefined) return rendered
+    }
   }
   if (node.type === "image") {
     for (const extension of extensions) {

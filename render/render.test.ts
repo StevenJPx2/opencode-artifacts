@@ -138,7 +138,7 @@ describe("artifact extensions", () => {
       [3, "mermaid1"],
       [8, "mermaid2"],
       [12, "image1"],
-      [14, undefined],
+      [14, "image2"],
     ])
     expect(problems[0]?.message).toContain("Parse error")
     expect(problems[1]?.message).not.toBe("")
@@ -281,11 +281,27 @@ describe("artifact markdown images", () => {
     expect(html).not.toContain("<img ")
   })
 
-  test("leaves remote image URLs untouched", async () => {
+  test("remote images become a notice instead of a broken image; data URIs stay", async () => {
     const html = await renderMarkdown("![Remote](https://example.com/chart.png)")
-    expect(html).toContain("https://example.com/chart.png")
-    expect(html).not.toContain('class="artifact-image"')
-    expect(html).not.toContain("data:image")
+    expect(html).toContain("artifact-image-error")
+    expect(html).toContain("remote image https://example.com/chart.png is not loaded")
+    expect(html).not.toContain("<img")
+    const inline = await renderMarkdown("![Dot](data:image/png;base64,iVBORw0KGgo=)")
+    expect(inline).toContain('src="data:image/png;base64,iVBORw0KGgo="')
+  })
+
+  test("scripts, frames and plugins become a notice; other inline HTML stays", async () => {
+    const { html, problems } = await renderPage(
+      '<script>alert(1)</script>\n\n<iframe src="https://example.com"></iframe>\n\nPress <kbd>K</kbd> or <embed src="x">.',
+    )
+    expect(html).not.toContain("alert(1)")
+    expect(html).not.toContain("<iframe")
+    expect(html).toContain("<kbd>K</kbd>")
+    expect(problems).toEqual([
+      { line: 1, block: "embed1", message: "<script> is not allowed in artifacts and was removed" },
+      { line: 3, block: "embed2", message: "<iframe> is not allowed in artifacts and was removed" },
+      { line: 5, block: "embed3", message: "<embed> is not allowed in artifacts and was removed" },
+    ])
   })
 
   test("keeps plain Markdown unchanged", async () => {

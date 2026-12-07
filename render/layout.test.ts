@@ -71,6 +71,7 @@ const wideMermaid =
 // Worst-case Markdown for each extension, keyed by extension name.
 const EXTENSION_FIXTURES: Record<string, () => string> = {
   mermaid: () => F + "mermaid\n" + wideMermaid + "\n" + F,
+  embeds: () => '<iframe src="https://example.com/' + LONG_WORD + '" width="2000"></iframe>',
   code: () =>
     F + "python\n" + ("x = " + "[1, 2, 3] + ".repeat(40) + "[]\n").repeat(3) + F + "\n\n" + F + "\n" + "unlabelled".repeat(40) + "\n" + F,
   "local-images": () => {

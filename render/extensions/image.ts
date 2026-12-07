@@ -66,9 +66,9 @@ export const localImages: Extension = {
   name: "local-images",
   image: ({ src, alt }, ctx) => {
     if (!isRemote(src)) return embedLocalImage(alt, src, ctx)
-    // Pages only load embedded images, so the reader sees a broken image; tell the agent.
-    ctx.report("remote image " + src + " is not loaded; embed a local file instead")
-    return undefined
+    // data: URIs are already embedded and load; pages never fetch anything else.
+    if (/^data:image\//i.test(src)) return undefined
+    return errorBlock(ctx, ctx.nextId("image"), "remote image " + src + " is not loaded; embed a local file instead")
   },
   styles: `
 .artifact-image { margin: 1.25rem 0; text-align: center; }
