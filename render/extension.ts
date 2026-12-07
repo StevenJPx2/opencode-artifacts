@@ -11,6 +11,8 @@ export type MarkdownImage = { src: string; alt: string }
 export type Extension = {
   name: string
   fences?: Record<string, (source: string, ctx: RenderContext) => string | Promise<string>>
+  // Renders any code block no fence handler claimed; the first extension with one wins.
+  code?: (source: string, lang: string | undefined, ctx: RenderContext) => string
   image?: (image: MarkdownImage, ctx: RenderContext) => string | undefined | Promise<string | undefined>
   styles?: string
 }
@@ -37,9 +39,11 @@ function createContext(): RenderContext {
 }
 
 async function renderNode(node: MdNode, extensions: readonly Extension[], ctx: RenderContext): Promise<string | undefined> {
-  if (node.type === "code" && node.lang) {
-    const render = extensions.find((extension) => extension.fences?.[node.lang ?? ""])?.fences?.[node.lang]
-    return render ? render(node.value ?? "", ctx) : undefined
+  if (node.type === "code") {
+    const lang = node.lang ?? undefined
+    const render = lang ? extensions.find((extension) => extension.fences?.[lang])?.fences?.[lang] : undefined
+    if (render) return render(node.value ?? "", ctx)
+    return extensions.find((extension) => extension.code)?.code?.(node.value ?? "", lang, ctx)
   }
   if (node.type === "image") {
     for (const extension of extensions) {

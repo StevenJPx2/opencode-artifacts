@@ -49,6 +49,24 @@ describe("artifact themes", () => {
   })
 })
 
+describe("artifact code blocks", () => {
+  test("highlights known languages with every palette's colours and offers a copy button", async () => {
+    const html = await renderMarkdown(F + "ts\nconst a = 1 < 2\n" + F)
+    expect(html).toContain('<span class="artifact-code-lang">ts</span>')
+    expect(html).toContain('class="artifact-copy" hidden')
+    for (const key of ["gruvbox-dark", "gruvbox-light", "catppuccin-light", "rose-pine-dark", "solarized-light", "tokyo-night-dark", "nord-dark"]) {
+      expect(html).toContain("--hls-" + key + ":")
+    }
+    expect(html).toContain(':root[data-palette="nord"][data-mode="dark"] .highlights span')
+  })
+
+  test("unknown or missing languages stay plain, escaped code", async () => {
+    const html = await renderMarkdown(F + "nosuchlang\n<b>x</b>\n" + F + "\n\n" + F + "\nplain\n" + F)
+    expect(html).toContain('<pre class="highlights"><code>&#x3C;b>x&#x3C;/b></code></pre>')
+    expect(html).toContain('<pre class="highlights"><code>plain</code></pre>')
+  })
+})
+
 describe("artifact extensions", () => {
   const shout: Extension = {
     name: "shout",

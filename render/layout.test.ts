@@ -72,6 +72,7 @@ const wideMermaid = "flowchart LR\n" + Array.from({ length: 14 }, (_, i) => "  N
 const EXTENSION_FIXTURES: Record<string, () => string> = {
   mermaid: () => F + "mermaid\n" + wideMermaid + "\n" + F,
   charts: () => F + "chart\n" + wideChart + "\n" + F,
+  code: () => F + "python\n" + ("x = " + "[1, 2, 3] + ".repeat(40) + "[]\n").repeat(3) + F + "\n\n" + F + "\n" + "unlabelled".repeat(40) + "\n" + F,
   "local-images": () => {
     const path = join(fixtureRoot, "wide.png")
     writeFileSync(path, widePng(2400, 40))

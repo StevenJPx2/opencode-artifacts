@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs"
 import { buildPage } from "./astro.ts"
 import { extensionStyles, type Extension } from "./extension.ts"
 import { charts } from "./extensions/chart.ts"
+import { codeBlocks } from "./extensions/code.ts"
 import { localImages } from "./extensions/image.ts"
 import { mermaid } from "./extensions/mermaid.ts"
 import { addLightboxes, LIGHTBOX_STYLES } from "./lightbox.ts"
 import { DEFAULT_THEME, stylesheet, type ThemeName } from "./theme.ts"
 
-export const EXTENSIONS: readonly Extension[] = [mermaid, charts, localImages]
+export const EXTENSIONS: readonly Extension[] = [mermaid, charts, localImages, codeBlocks]
 
 export type Presentation = { title?: string | undefined; theme?: ThemeName | undefined }
 
