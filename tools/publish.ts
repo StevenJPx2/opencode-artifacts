@@ -1,5 +1,5 @@
 import { composeContent, type ArtifactContent } from "../render/document.ts"
-import { DEFAULT_TTL_MINUTES, createId, sourceFields, validateInput, writeRecord } from "../store.ts"
+import { DEFAULT_TTL_MINUTES, createId, sourceFields, validateInput, writeRecord, type ArtifactRecord } from "../store.ts"
 import { artifactResult, contentProps } from "../runtime.ts"
 
 type PublishArgs = ArtifactContent & { title: string; ttlMinutes?: number }
@@ -25,14 +25,15 @@ export const publishTool = {
 
     const id = createId()
     const expiresAt = Date.now() + ttlMinutes * 60_000
-    writeRecord(id, {
+    const record: ArtifactRecord = {
       title,
       html: composed.html,
       ...sourceFields(composed.source),
       styles: composed.styles,
       theme: composed.theme,
       expiresAt,
-    })
-    return { content: await artifactResult(id, composed.html, expiresAt) }
+    }
+    writeRecord(id, record)
+    return { content: await artifactResult(id, record) }
   },
 } as const

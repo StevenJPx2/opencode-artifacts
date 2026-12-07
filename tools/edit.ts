@@ -1,7 +1,7 @@
 import { composeContent, type ArtifactContent, type ComposedContent, type Source } from "../render/document.ts"
+import { isValidId } from "../protocol.ts"
 import {
   DEFAULT_TTL_MINUTES,
-  isValidId,
   readRecord,
   recordSource,
   sourceFields,
@@ -87,6 +87,6 @@ export const editTool = {
       ? { title: nextTitle, html: next.html, ...sourceFields(next.source), styles: next.styles, theme: next.theme, expiresAt }
       : { ...current, title: nextTitle, html: next.html, expiresAt }
     writeRecord(id, record)
-    return { content: await artifactResult(id, next.html, expiresAt) }
+    return { content: await artifactResult(id, record) }
   },
 } as const

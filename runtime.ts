@@ -1,7 +1,9 @@
 import { spawn } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { THEME_NAMES } from "./render/theme.ts"
-import { HEALTH_SERVICE, configuredPort, localArtifactUrl, publicArtifactUrl } from "./server.ts"
+import { pushArtifact, remoteConfig, remoteUrl } from "./remote.ts"
+import { HEALTH_SERVICE, LOCAL_ARTIFACT_PATH, configuredPort, localArtifactUrl, publicArtifactUrl } from "./server.ts"
+import type { ArtifactRecord } from "./store.ts"
 
 const hostPath = fileURLToPath(new URL("./host.ts", import.meta.url))
 const PROBE_ATTEMPTS = 5
@@ -63,35 +65,37 @@ async function publicUrlRespondsWith(url: string, html: string): Promise<boolean
   return false
 }
 
-export async function artifactResult(id: string, html: string, expiresAt: number): Promise<string> {
+type PublicResult = { url: string; via: "worker" | "tunnel" } | { warning: string }
+
+// The Worker serves from KV, so an accepted write is enough; tunnel mode must probe the live page.
+async function publishPublicly(id: string, record: ArtifactRecord): Promise<PublicResult> {
+  const remote = remoteConfig()
+  if (remote) {
+    try {
+      await pushArtifact(remote, id, { html: record.html, allowScripts: record.body !== undefined, expiresAt: record.expiresAt })
+      return { url: remoteUrl(remote, id), via: "worker" }
+    } catch (error) {
+      return { warning: `Artifact Worker rejected the upload (${error instanceof Error ? error.message : String(error)}); artifact is available via localUrl only.` }
+    }
+  }
+  if (await publicUrlRespondsWith(publicArtifactUrl(id), record.html)) return { url: publicArtifactUrl(id), via: "tunnel" }
+  return { warning: "Public tunnel not reachable (token file missing or tunnel down); artifact is available via localUrl only." }
+}
+
+export async function artifactResult(id: string, record: ArtifactRecord): Promise<string> {
   await ensureHost()
 
   const localBaseUrl = process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL?.replace(/\/+$/, "")
-  const publicUrl = localBaseUrl ? null : (await publicUrlRespondsWith(publicArtifactUrl(id), html))
-    ? publicArtifactUrl(id)
-    : null
-  const result: {
-    url?: string
-    localUrl: string
-    expiresAt: number
-    tunnelConfigured: boolean
-    warning?: string
-  } = {
-    localUrl: localBaseUrl
-      ? `${localBaseUrl}/__artifact/${id}`
-      : localArtifactUrl(id, configuredPort()),
-    expiresAt,
-    tunnelConfigured: Boolean(publicUrl),
-  }
+  const localUrl = localBaseUrl ? `${localBaseUrl}${LOCAL_ARTIFACT_PATH}/${id}` : localArtifactUrl(id, configuredPort())
+  const published = localBaseUrl ? undefined : await publishPublicly(id, record)
 
-  if (publicUrl) {
-    result.url = publicUrl
-  } else {
-    result.warning =
-      "Public tunnel not reachable (token file missing or tunnel down); artifact is available via localUrl only."
-  }
-
-  return JSON.stringify(result)
+  return JSON.stringify({
+    ...(published && "url" in published ? { url: published.url, publishedVia: published.via } : {}),
+    localUrl,
+    expiresAt: record.expiresAt,
+    tunnelConfigured: published !== undefined && "url" in published,
+    ...(published && "warning" in published ? { warning: published.warning } : {}),
+  })
 }
 
 export const contentProps = {

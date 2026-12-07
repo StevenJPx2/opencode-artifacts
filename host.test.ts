@@ -4,13 +4,13 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { composeContent, renderBody, renderMarkdown } from "./render/document.ts"
 import { stylesheet } from "./render/theme.ts"
-import { ARTIFACT_HOST, HEALTH_SERVICE, handleRequest, publicArtifactUrl, routeRequest, securityHeaders, startServer } from "./server.ts"
+import { isValidId, securityHeaders } from "./protocol.ts"
+import { ARTIFACT_HOST, HEALTH_SERVICE, handleRequest, publicArtifactUrl, routeRequest, startServer } from "./server.ts"
 import {
   artifactPath,
   createId,
   deleteRecord,
   isExpired,
-  isValidId,
   isValidRecord,
   readRecord,
   sweepRecords,

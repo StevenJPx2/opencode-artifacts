@@ -1,4 +1,5 @@
-import { ID_HEX, readRecord } from "./store.ts"
+import { ID_HEX, securityHeaders } from "./protocol.ts"
+import { readRecord } from "./store.ts"
 
 export const DEFAULT_PORT = 41783
 export const ARTIFACT_HOST = "at.stjhn.xyz"
@@ -39,18 +40,6 @@ export function publicArtifactUrl(id: string): string {
   return `https://${ARTIFACT_HOST}/${id}`
 }
 
-export function securityHeaders(allowScripts = false): Headers {
-  const scripts = allowScripts ? "'unsafe-inline' https:" : "'none'"
-  const connect = allowScripts ? "https:" : "'none'"
-  return new Headers({
-    "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src ${scripts}; connect-src ${connect}; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
-  })
-}
-
 export function handleRequest(request: Request): Response {
   const url = new URL(request.url)
   const route = routeRequest(request.headers.get("host") ?? url.hostname, url.pathname)
@@ -65,7 +54,6 @@ export function handleRequest(request: Request): Response {
   const record = readRecord(route.id)
   if (!record) return new Response("Not found", { status: 404 })
 
-  // Only raw HTML bodies may run scripts; rendered Markdown never needs them.
   const headers = securityHeaders(record.body !== undefined)
   return new Response(request.method === "HEAD" ? null : record.html, { headers })
 }

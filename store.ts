@@ -2,16 +2,13 @@ import { randomBytes } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
+import { ID_LENGTH, MAX_HTML_BYTES, htmlBytes, isValidId } from "./protocol.ts"
 import type { Source } from "./render/document.ts"
 import { isThemeName, type ThemeName } from "./render/theme.ts"
 
 export const DEFAULT_TTL_MINUTES = 240
 export const MIN_TTL_MINUTES = 1
 export const MAX_TITLE_CHARS = 200
-export const MAX_HTML_BYTES = 500_000
-export const ID_LENGTH = 6
-export const ID_HEX = `[0-9a-f]{${ID_LENGTH}}`
-export const ID_PATTERN = new RegExp(`^${ID_HEX}$`)
 
 // Stored flat so records written by earlier versions still load.
 export type ArtifactRecord = {
@@ -26,10 +23,6 @@ export type ArtifactRecord = {
 
 export function createId(): string {
   return randomBytes(ID_LENGTH / 2).toString("hex")
-}
-
-export function isValidId(value: unknown): value is string {
-  return typeof value === "string" && ID_PATTERN.test(value)
 }
 
 function optional(value: unknown, check: (value: unknown) => boolean): boolean {
@@ -48,8 +41,8 @@ export function isValidRecord(value: unknown): value is ArtifactRecord {
     title.length >= 1 &&
     title.length <= MAX_TITLE_CHARS &&
     typeof html === "string" &&
-    Buffer.byteLength(html, "utf8") >= 1 &&
-    Buffer.byteLength(html, "utf8") <= MAX_HTML_BYTES &&
+    htmlBytes(html) >= 1 &&
+    htmlBytes(html) <= MAX_HTML_BYTES &&
     typeof expiresAt === "number" &&
     Number.isFinite(expiresAt) &&
     optional(record.markdown, isString) &&
@@ -64,8 +57,8 @@ export function validateInput(title: string, html: string, ttlMinutes = DEFAULT_
     throw new Error(`title must be 1..${MAX_TITLE_CHARS} characters`)
   }
 
-  const htmlBytes = Buffer.byteLength(html, "utf8")
-  if (htmlBytes < 1 || htmlBytes > MAX_HTML_BYTES) {
+  const bytes = htmlBytes(html)
+  if (bytes < 1 || bytes > MAX_HTML_BYTES) {
     throw new Error(`html must be 1..${MAX_HTML_BYTES} bytes`)
   }
 
