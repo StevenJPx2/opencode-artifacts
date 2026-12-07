@@ -2,6 +2,7 @@ import { Plugin } from "@opencode/plugin"
 import { publishTool } from "./tools/publish.ts"
 import { editTool } from "./tools/edit.ts"
 import { deleteTool } from "./tools/delete.ts"
+import { artifactsSkill } from "./skills/artifacts.ts"
 
 export default Plugin.define({
   id: "artifacts",
@@ -10,6 +11,9 @@ export default Plugin.define({
       editor.add(publishTool)
       editor.add(editTool)
       editor.add(deleteTool)
+    })
+    ctx.skill.transform((editor) => {
+      editor.add(artifactsSkill)
     })
   },
 })
