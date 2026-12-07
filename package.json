@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@opencode/plugin": "2.0.12",
-    "ondine": "0.0.3"
+    "ondine": "0.0.3",
+    "vega": "6.4.0",
+    "vega-lite": "6.5.0"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

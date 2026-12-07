@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs"
 import { escapeHtml } from "./escape.ts"
 import { applyExtensions, type Extension } from "./extension.ts"
+import { charts } from "./extensions/chart.ts"
 import { localImages } from "./extensions/image.ts"
 import { mermaid } from "./extensions/mermaid.ts"
 import { stylesheet, type ThemeName } from "./theme.ts"
 
-export const EXTENSIONS: readonly Extension[] = [mermaid, localImages]
+export const EXTENSIONS: readonly Extension[] = [mermaid, charts, localImages]
 
 // Custom styles replace the generated stylesheet entirely; theme picks the palette otherwise.
 export type Presentation = { title?: string | undefined; styles?: string | undefined; theme?: ThemeName | undefined }
@@ -42,16 +43,21 @@ ${titleTag}<style>${styles ?? stylesheet(theme, extensionStyles)}</style>
 </html>`
 }
 
-export function renderMarkdown(
+// Bun emits bare <table> tags; the wrapper is what scrolls on narrow screens.
+function wrapTables(html: string): string {
+  return html.replaceAll("<table>", '<div class="artifact-table"><table>').replaceAll("</table>", "</table></div>")
+}
+
+export async function renderMarkdown(
   markdown: string,
   presentation: Presentation = {},
   extensions: readonly Extension[] = EXTENSIONS,
-): string {
-  const { html, styles } = applyExtensions(Bun.markdown.html(markdown), extensions)
-  return renderBody(html, presentation, styles)
+): Promise<string> {
+  const { html, styles } = await applyExtensions(Bun.markdown.html(markdown), extensions)
+  return renderBody(wrapTables(html), presentation, styles)
 }
 
-export function renderSource(source: Source, presentation: Presentation): string {
+export async function renderSource(source: Source, presentation: Presentation): Promise<string> {
   return "markdown" in source ? renderMarkdown(source.markdown, presentation) : renderBody(source.body, presentation)
 }
 
@@ -70,13 +76,13 @@ function chooseSource(content: ArtifactContent, prior: Source | undefined): Sour
 }
 
 // New content wins; anything left out (source, styles, theme) carries over from the prior version.
-export function composeContent(
+export async function composeContent(
   content: ArtifactContent,
   prior: { source?: Source | undefined; styles?: string | undefined; theme?: ThemeName | undefined } = {},
   title?: string,
-): ComposedContent {
+): Promise<ComposedContent> {
   const source = chooseSource(content, prior.source)
   const styles = content.styles ?? prior.styles
   const theme = content.theme ?? prior.theme
-  return { html: renderSource(source, { title, styles, theme }), source, styles, theme }
+  return { html: await renderSource(source, { title, styles, theme }), source, styles, theme }
 }

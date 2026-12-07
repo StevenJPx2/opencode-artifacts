@@ -33,7 +33,7 @@ afterAll(() => {
 })
 
 describe("artifact host helpers", () => {
-  test("validates ids and routes only artifact hostnames", () => {
+  test("validates ids and routes only artifact hostnames", async () => {
     const id = createId()
     expect(id).toMatch(/^[0-9a-f]{6}$/)
     expect(isValidId(id)).toBe(true)
@@ -56,7 +56,7 @@ describe("artifact host helpers", () => {
     expect(routeRequest("example.com", "/")).toEqual({ kind: "not-found" })
   })
 
-  test("detects expiry and deletes expired records", () => {
+  test("detects expiry and deletes expired records", async () => {
     const id = createId()
     const record = { title: "Expired", html: "<p>x</p>", expiresAt: 100 }
     expect(isExpired(record, 100)).toBe(true)
@@ -64,7 +64,7 @@ describe("artifact host helpers", () => {
     expect(readRecord(id, 101)).toBeNull()
   })
 
-  test("validates title, html bytes, and ttl minimum", () => {
+  test("validates title, html bytes, and ttl minimum", async () => {
     expect(() => validateInput("", "x")).toThrow()
     expect(() => validateInput("a".repeat(201), "x")).toThrow()
     expect(() => validateInput("x", "")).toThrow()
@@ -74,7 +74,7 @@ describe("artifact host helpers", () => {
     expect(() => validateInput("x", "x", 60)).not.toThrow()
   })
 
-  test("rejects invalid or corrupt records", () => {
+  test("rejects invalid or corrupt records", async () => {
     expect(isValidRecord(null)).toBe(false)
     expect(isValidRecord({ title: "x", html: "y", expiresAt: "soon" })).toBe(false)
     expect(isValidRecord({ title: "x", html: "y", expiresAt: NaN })).toBe(false)
@@ -84,7 +84,7 @@ describe("artifact host helpers", () => {
     expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, body: 5 })).toBe(false)
   })
 
-  test("wraps body with a gruvbox baseline and honors custom styles", () => {
+  test("wraps body with a gruvbox baseline and honors custom styles", async () => {
     expect(stylesheet()).toContain("#282828")
     expect(stylesheet()).toContain("#b8bb26")
 
@@ -106,55 +106,55 @@ describe("artifact host helpers", () => {
     expect(custom).not.toContain("#282828")
   })
 
-  test("renders Markdown and replaces the first matching patch string", () => {
-    expect(renderMarkdown("# Hello")).toContain("<h1>Hello</h1>")
+  test("renders Markdown and replaces the first matching patch string", async () => {
+    expect(await renderMarkdown("# Hello")).toContain("<h1>Hello</h1>")
     expect(replaceFirst("one two two", "two", "three")).toBe("one three two")
     expect(() => replaceFirst("one", "missing", "x")).toThrow("patch search text not found")
   })
 
-  test("composes Markdown or HTML body and merges prior styles on edit", () => {
-    const styled = composeContent({ body: "<p>a</p>", styles: "p { color: red; }" }, {}, "Doc Title")
+  test("composes Markdown or HTML body and merges prior styles on edit", async () => {
+    const styled = await composeContent({ body: "<p>a</p>", styles: "p { color: red; }" }, {}, "Doc Title")
     expect(styled.html).toContain("p { color: red; }")
     expect(styled.html).toContain("<title>Doc Title</title>")
     expect(styled.source).toEqual({ body: "<p>a</p>" })
     expect(styled.styles).toBe("p { color: red; }")
 
-    const plain = composeContent({ body: "<p>a</p>" })
+    const plain = await composeContent({ body: "<p>a</p>" })
     expect(plain.html).toContain("<style>")
     expect(plain.source).toEqual({ body: "<p>a</p>" })
     expect(plain.styles).toBeUndefined()
 
-    const markdown = composeContent({ markdown: "# Raw" })
+    const markdown = await composeContent({ markdown: "# Raw" })
     expect(markdown.html).toContain("<h1>Raw</h1>")
     expect(markdown.source).toEqual({ markdown: "# Raw" })
 
     const prior = { source: { body: "<p>old</p>" }, styles: "p { color: hotpink; }" }
-    const editedBody = composeContent({ body: "<p>new</p>" }, prior, "New Title")
+    const editedBody = await composeContent({ body: "<p>new</p>" }, prior, "New Title")
     expect(editedBody.html).toContain("hotpink")
     expect(editedBody.html).toContain("<p>new</p>")
     expect(editedBody.html).toContain("<title>New Title</title>")
 
-    const editedStyles = composeContent({ styles: "p { color: lime; }" }, prior)
+    const editedStyles = await composeContent({ styles: "p { color: lime; }" }, prior)
     expect(editedStyles.html).toContain("lime")
     expect(editedStyles.html).toContain("<p>old</p>")
 
-    expect(() => composeContent({})).toThrow()
-    expect(() => composeContent({ markdown: "x", body: "y" })).toThrow()
-    expect(() => composeContent({ styles: "p{}" })).toThrow()
+    await expect(composeContent({})).rejects.toThrow()
+    await expect(composeContent({ markdown: "x", body: "y" })).rejects.toThrow()
+    await expect(composeContent({ styles: "p{}" })).rejects.toThrow()
   })
 
-  test("loads Markdown and HTML body files", () => {
+  test("loads Markdown and HTML body files", async () => {
     const markdownPath = join(cacheRoot, "artifact.md")
     const htmlPath = join(cacheRoot, "artifact.html")
     writeFileSync(markdownPath, "# From file")
     writeFileSync(htmlPath, "<canvas id=chart></canvas><script>drawChart()</script>")
 
-    expect(composeContent({ file: markdownPath }).source).toEqual({ markdown: "# From file" })
-    expect(composeContent({ file: htmlPath }).source).toEqual({ body: expect.stringContaining("<canvas") })
-    expect(() => composeContent({ file: markdownPath, body: "x" })).toThrow()
+    expect((await composeContent({ file: markdownPath })).source).toEqual({ markdown: "# From file" })
+    expect((await composeContent({ file: htmlPath })).source).toEqual({ body: expect.stringContaining("<canvas") })
+    await expect(composeContent({ file: markdownPath, body: "x" })).rejects.toThrow()
   })
 
-  test("builds required security headers with quoted CSP", () => {
+  test("builds required security headers with quoted CSP", async () => {
     const headers = securityHeaders()
     expect(headers.get("Content-Type")).toBe("text/html; charset=utf-8")
     expect(headers.get("Cache-Control")).toBe("no-store")
@@ -173,7 +173,7 @@ describe("artifact host helpers", () => {
     expect(await response.json()).toEqual({ service: HEALTH_SERVICE })
   })
 
-  test("sweeps expired and corrupt records on startup", () => {
+  test("sweeps expired and corrupt records on startup", async () => {
     const liveId = createId()
     writeRecord(liveId, { title: "Live", html: "<p>live</p>", expiresAt: Date.now() + 60_000 })
 
@@ -190,7 +190,7 @@ describe("artifact host helpers", () => {
     expect(readRecord(corruptId)).toBeNull()
   })
 
-  test("deletes an existing record and reports missing or invalid ids", () => {
+  test("deletes an existing record and reports missing or invalid ids", async () => {
     const id = createId()
     expect(deleteRecord(id)).toBe(false)
     writeRecord(id, { title: "Gone", html: "<p>gone</p>", expiresAt: Date.now() + 60_000 })
@@ -233,7 +233,7 @@ describe("artifact host helpers", () => {
     }
   })
 
-  test("builds the direct public URL on the artifact host", () => {
+  test("builds the direct public URL on the artifact host", async () => {
     expect(publicArtifactUrl("abc123")).toBe(`https://${ARTIFACT_HOST}/abc123`)
   })
 })

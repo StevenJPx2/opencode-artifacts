@@ -34,7 +34,12 @@ function patchSource(source: Source, patch: Patch): Source {
 }
 
 // Records from before sources were stored only have html; those can still be patched but not re-rendered.
-function nextContent(current: ArtifactRecord, content: ArtifactContent, patch: Patch | undefined, title: string): ComposedContent | { html: string } {
+async function nextContent(
+  current: ArtifactRecord,
+  content: ArtifactContent,
+  patch: Patch | undefined,
+  title: string,
+): Promise<ComposedContent | { html: string }> {
   const source = recordSource(current)
   const prior = { source, styles: current.styles, theme: current.theme }
   if (patch === undefined) {
@@ -79,7 +84,7 @@ export const editTool = {
     }
 
     const nextTitle = title ?? current.title
-    const next = nextContent(current, content, patch, nextTitle)
+    const next = await nextContent(current, content, patch, nextTitle)
     validateInput(nextTitle, next.html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
 
     const expiresAt = ttlMinutes === undefined ? current.expiresAt : Date.now() + ttlMinutes * 60_000

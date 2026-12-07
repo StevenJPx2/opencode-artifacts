@@ -8,6 +8,7 @@ Turns an artifact's source (Markdown or an HTML body) into one self-contained HT
 | `theme.ts` | Palettes, themes and the base stylesheet, all through `--a-*` CSS variables |
 | `extension.ts` | The `Extension` type and `applyExtensions`, which hands fences and images to extensions |
 | `extensions/mermaid.ts` | ` ```mermaid ` fences → inline SVG via Ondine |
+| `extensions/chart.ts` | ` ```chart ` fences (Vega-Lite JSON) → TUI-styled SVG in a titled box |
 | `extensions/image.ts` | Local `![alt](path)` images → embedded data URIs with a caption |
 | `escape.ts` | HTML escaping shared by the above |
 
@@ -66,3 +67,11 @@ export const callout: Extension = {
 Register it in `EXTENSIONS` in `document.ts`. Handlers return finished HTML and must escape anything
 taken from the source. Markdown artifacts are served without scripts, so an extension renders
 everything at publish time.
+
+## Charts
+
+A ````chart` fence holds a [Vega-Lite](https://vega.github.io/vega-lite/) spec as JSON. It is drawn to SVG
+at publish time with a terminal look (monospace, square marks, dashed grid, legend underneath) and the
+palette's `series1`…`series6` colours, so it follows light/dark like everything else. The spec's
+`title` becomes the box caption. Data must be inline (`data.values`); specs that mention a URL are refused.
+For quick pie or bar charts, Mermaid's `pie` and `xychart-beta` also work.
