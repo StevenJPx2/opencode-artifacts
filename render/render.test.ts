@@ -6,7 +6,7 @@ import { renderMarkdown } from "./document.ts"
 import type { Extension } from "./extension.ts"
 import { MAX_IMAGE_BYTES } from "./extensions/image.ts"
 import { MAX_MERMAID_SOURCE_CHARS } from "./extensions/mermaid.ts"
-import { THEMES, isThemeName, stylesheet, themeVariables } from "./theme.ts"
+import { THEME_NAMES, isThemeName, resolveTheme, stylesheet, themeVariables } from "./theme.ts"
 
 const F = String.fromCharCode(96).repeat(3)
 const cacheRoot = mkdtempSync(join(tmpdir(), "opencode-artifacts-render-"))
@@ -16,30 +16,31 @@ afterAll(() => {
 })
 
 describe("artifact themes", () => {
-  test("the default theme follows the reader's light/dark setting", async () => {
+  test("every palette is in every page, selected by data-palette and data-mode", async () => {
     const css = stylesheet()
-    expect(css).toContain("color-scheme: light dark")
-    expect(css).toContain("--a-bg: #282828")
-    expect(css).toMatch(/@media \(prefers-color-scheme: light\) \{\n:root \{[^}]*--a-bg: #fbf1c7/)
+    for (const family of ["gruvbox", "catppuccin", "rose-pine", "solarized", "tokyo-night", "nord"]) {
+      expect(css).toContain(':root[data-palette="' + family + '"][data-mode="auto"]')
+    }
+    expect(css).toContain('@media (prefers-color-scheme: light) {\n:root[data-palette="gruvbox"][data-mode="auto"]')
+    const html = await renderMarkdown("x", { theme: "catppuccin-light" })
+    expect(html).toMatch(/<html[^>]*data-palette="catppuccin"[^>]*data-mode="light"/)
   })
 
-  test("single-scheme themes pin one palette", async () => {
-    const dark = stylesheet("gruvbox-dark")
-    expect(dark).toContain("color-scheme: dark;")
-    expect(dark).not.toContain("prefers-color-scheme")
-    const light = stylesheet("gruvbox-light")
-    expect(light).toContain("color-scheme: light;")
-    expect(light).toContain("--a-bg: #fbf1c7")
-    expect(light).not.toContain("--a-bg: #282828")
+  test("theme names resolve to a family and mode", () => {
+    expect(resolveTheme("gruvbox")).toEqual({ family: "gruvbox", mode: "auto" })
+    expect(resolveTheme("rose-pine-light")).toEqual({ family: "rose-pine", mode: "light" })
+    expect(resolveTheme("tokyo-night")).toEqual({ family: "tokyo-night", mode: "dark" })
+    expect(THEME_NAMES).not.toContain("nord-light")
   })
 
   test("every palette role becomes a variable the base styles can use", async () => {
-    const variables = themeVariables(THEMES.gruvbox)
+    const variables = themeVariables()
     for (const role of ["--a-fg-strong", "--a-border-strong", "--a-link-hover", "--a-danger"]) {
       expect(variables).toContain(role)
     }
     expect(isThemeName("gruvbox-light")).toBe(true)
-    expect(isThemeName("solarized")).toBe(false)
+    expect(isThemeName("solarized")).toBe(true)
+    expect(isThemeName("nord-light")).toBe(false)
     expect(isThemeName("toString")).toBe(false)
   })
 
@@ -250,7 +251,8 @@ describe("artifact charts", () => {
     expect(html).toContain("fill:var(--a-series-2)")
     expect(html).toContain("var(--a-muted)")
     expect(html).not.toMatch(/#c0ffe/)
-    expect(html).not.toContain("<script")
+    // Content stays script-free; only the page chrome carries scripts.
+    expect(html.slice(html.indexOf("<main"), html.indexOf("</main>"))).not.toContain("<script")
     expect(html).toContain(".artifact-chart {")
   })
 
@@ -294,7 +296,8 @@ describe("artifact lightbox", () => {
     expect(html).toContain('<a class="artifact-zoom-open" href="#mermaid1" aria-label="Expand"></a>')
     expect(html).toContain('<a class="artifact-zoom-close" href="#mermaid1-at" aria-label="Close">')
     expect(html).toContain(".artifact-zoom:target {")
-    expect(html).not.toContain("<script")
+    // Content stays script-free; only the page chrome carries scripts.
+    expect(html.slice(html.indexOf("<main"), html.indexOf("</main>"))).not.toContain("<script")
   })
 
   test("error blocks and plain pages get no lightbox", async () => {

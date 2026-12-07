@@ -26,6 +26,18 @@ function page(input: PageInput): string {
   return "---\n" + frontmatter + "\n---\n" + input.markdown
 }
 
+const MODULE_SCRIPT = /<script type="module" src="(\/_astro\/[^"]+\.js)"><\/script>/g
+
+// Astro writes bundled component scripts as files; each artifact must be one file, so they are
+// read back in place. A script that still imports a chunk would break offline, so that fails.
+function inlineScripts(dist: string, html: string): string {
+  return html.replace(MODULE_SCRIPT, (_match, src: string) => {
+    const code = readFileSync(join(dist, src), "utf8")
+    if (/^\s*import\s|\bimport\(/m.test(code)) throw new Error("bundled script " + src + " imports another chunk")
+    return '<script type="module">' + code.replaceAll("</script", "<\\/script") + "</script>"
+  })
+}
+
 async function buildOnce(input: PageInput, extensions: readonly Extension[]): Promise<string> {
   const work = mkdtempSync(join(tmpdir(), "artifact-build-"))
   try {
@@ -39,9 +51,11 @@ async function buildOnce(input: PageInput, extensions: readonly Extension[]): Pr
       cacheDir: join(work, "cache"),
       logLevel: "silent",
       build: { inlineStylesheets: "always" },
+      // One page, one script: keep lazily loaded modules in the same bundle so it can be inlined.
+      vite: { build: { rolldownOptions: { output: { codeSplitting: false } } } },
       markdown: { syntaxHighlight: false, processor: unified({ remarkPlugins: [remarkExtensions(extensions)] }) },
     })
-    return readFileSync(join(work, "dist", "index.html"), "utf8")
+    return inlineScripts(join(work, "dist"), readFileSync(join(work, "dist", "index.html"), "utf8"))
   } finally {
     rmSync(work, { recursive: true, force: true })
   }

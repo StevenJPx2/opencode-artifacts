@@ -30,7 +30,7 @@ export async function renderMarkdown(
   extensions: readonly Extension[] = EXTENSIONS,
 ): Promise<string> {
   const theme = presentation.theme ?? DEFAULT_THEME
-  const css = stylesheet(theme, [...extensionStyles(extensions), LIGHTBOX_STYLES])
+  const css = stylesheet([...extensionStyles(extensions), LIGHTBOX_STYLES])
   const html = await buildPage({ markdown, title: presentation.title ?? "Artifact", theme, css }, extensions)
   return wrapTables(addLightboxes(html))
 }

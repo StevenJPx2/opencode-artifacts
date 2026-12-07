@@ -1,15 +1,31 @@
 ---
+import TopBar from "../components/TopBar.astro"
+import { FAMILY_NAMES, resolveTheme } from "../../../render/theme.ts"
+
 const { frontmatter } = Astro.props
+const { family, mode } = resolveTheme(frontmatter.theme)
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette={family} data-mode={mode} data-palettes={FAMILY_NAMES.join(" ")}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{frontmatter.title}</title>
 <style is:inline set:html={frontmatter.css}></style>
+<script is:inline>
+// Apply the reader's saved palette before the first paint; the picker script keeps it in sync.
+try {
+  var saved = JSON.parse(localStorage.getItem("artifact-theme") || "null")
+  var root = document.documentElement
+  if (saved && root.dataset.palettes.split(" ").indexOf(saved.palette) >= 0) {
+    root.dataset.palette = saved.palette
+    root.dataset.mode = saved.mode
+  }
+} catch (error) {}
+</script>
 </head>
 <body>
+<TopBar title={frontmatter.title} family={family} mode={mode} />
 <main class="artifact"><slot /></main>
 </body>
 </html>

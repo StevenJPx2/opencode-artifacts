@@ -108,12 +108,12 @@ describe("artifact host helpers", () => {
 
     const retitled = await composeContent({}, { markdown: "# Old", theme: "gruvbox-light" }, "New Title")
     expect(retitled.html).toMatch(/<h1[^>]*>Old<\/h1>/)
-    expect(retitled.html).toContain("--a-bg: #fbf1c7")
+    expect(retitled.html).toContain('data-mode="light"')
     expect(retitled.html).toContain("<title>New Title</title>")
 
     const rethemed = await composeContent({ theme: "gruvbox-dark" }, { markdown: "# Old", theme: "gruvbox-light" })
     expect(rethemed.theme).toBe("gruvbox-dark")
-    expect(rethemed.html).not.toContain("--a-bg: #fbf1c7")
+    expect(rethemed.html).toContain('data-mode="dark"')
 
     await expect(composeContent({})).rejects.toThrow("provide markdown")
   })

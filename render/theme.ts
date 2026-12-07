@@ -1,3 +1,5 @@
+import { FAMILIES } from "./palettes.ts"
+
 // Colours by role, so stylesheets and extensions never name a concrete colour.
 export type Palette = {
   bg: string
@@ -25,71 +27,37 @@ export type Palette = {
 
 export const SERIES_ROLES = ["series1", "series2", "series3", "series4", "series5", "series6"] as const
 
-export type Theme = {
-  // A theme with both schemes follows the reader's prefers-color-scheme, dark first.
-  dark?: Palette
-  light?: Palette
-}
+export type Family = keyof typeof FAMILIES
+export type Mode = "auto" | "dark" | "light"
+// "gruvbox" starts in the family's default mode; "gruvbox-light" pins one scheme.
+export type ThemeName = Family | `${Family}-dark` | `${Family}-light`
+export type ResolvedTheme = { family: Family; mode: Mode }
 
-// WebTUI gruvbox palettes: https://github.com/webtui/webtui
-const GRUVBOX_DARK: Palette = {
-  bg: "#282828",
-  surface: "#3c3836",
-  border: "#504945",
-  borderStrong: "#665c54",
-  fg: "#ebdbb2",
-  fgStrong: "#fbf1c7",
-  muted: "#a89984",
-  heading: "#b8bb26",
-  link: "#83a598",
-  linkHover: "#8ec07c",
-  code: "#fe8019",
-  accent: "#b8bb26",
-  line: "#83a598",
-  danger: "#fb4934",
-  series1: "#fabd2f",
-  series2: "#83a598",
-  series3: "#b8bb26",
-  series4: "#d3869b",
-  series5: "#8ec07c",
-  series6: "#fe8019",
-}
-
-const GRUVBOX_LIGHT: Palette = {
-  bg: "#fbf1c7",
-  surface: "#ebdbb2",
-  border: "#d5c4a1",
-  borderStrong: "#bdae93",
-  fg: "#3c3836",
-  fgStrong: "#282828",
-  muted: "#7c6f64",
-  heading: "#79740e",
-  link: "#076678",
-  linkHover: "#427b58",
-  code: "#af3a03",
-  accent: "#79740e",
-  line: "#076678",
-  danger: "#9d0006",
-  series1: "#b57614",
-  series2: "#076678",
-  series3: "#79740e",
-  series4: "#8f3f71",
-  series5: "#427b58",
-  series6: "#af3a03",
-}
-
-export const THEMES = {
-  gruvbox: { dark: GRUVBOX_DARK, light: GRUVBOX_LIGHT },
-  "gruvbox-dark": { dark: GRUVBOX_DARK },
-  "gruvbox-light": { light: GRUVBOX_LIGHT },
-} as const satisfies Record<string, Theme>
-
-export type ThemeName = keyof typeof THEMES
-export const THEME_NAMES = Object.keys(THEMES) as ThemeName[]
+export const FAMILY_NAMES = Object.keys(FAMILIES) as Family[]
 export const DEFAULT_THEME: ThemeName = "gruvbox"
 
+export function familyModes(family: Family): Mode[] {
+  const { dark, light } = FAMILIES[family] as { dark?: Palette; light?: Palette }
+  return dark && light ? ["auto", "dark", "light"] : [dark ? "dark" : "light"]
+}
+
+export const THEME_NAMES: ThemeName[] = FAMILY_NAMES.flatMap((family) => [
+  family,
+  ...familyModes(family)
+    .filter((mode) => mode !== "auto")
+    .map((mode) => `${family}-${mode}` as ThemeName),
+])
+
 export function isThemeName(value: unknown): value is ThemeName {
-  return typeof value === "string" && Object.hasOwn(THEMES, value)
+  return typeof value === "string" && (THEME_NAMES as string[]).includes(value)
+}
+
+export function resolveTheme(name: ThemeName = DEFAULT_THEME): ResolvedTheme {
+  const family = FAMILY_NAMES.find((candidate) => name === candidate || name.startsWith(candidate + "-"))
+  if (!family) throw new Error("unknown theme " + name)
+  const suffix = name.slice(family.length + 1)
+  const mode = suffix === "dark" || suffix === "light" ? suffix : familyModes(family)[0]
+  return { family, mode: mode ?? "dark" }
 }
 
 function kebab(role: string): string {
@@ -106,15 +74,23 @@ function paletteVariables(palette: Palette): string {
     .join("\n")
 }
 
-export function themeVariables(theme: Theme): string {
-  const { dark, light } = theme
-  if (dark && light) {
-    return `:root {\n  color-scheme: light dark;\n${paletteVariables(dark)}\n}
-@media (prefers-color-scheme: light) {\n:root {\n${paletteVariables(light)}\n}\n}`
-  }
-  const only = dark ?? light
-  if (!only) throw new Error("theme needs a dark or light palette")
-  return `:root {\n  color-scheme: ${dark ? "dark" : "light"};\n${paletteVariables(only)}\n}`
+function rule(selector: string, scheme: "light" | "dark" | "light dark", palette: Palette): string {
+  return `${selector} {\n  color-scheme: ${scheme};\n${paletteVariables(palette)}\n}`
+}
+
+// Every family is in every page; <html data-palette data-mode> picks one, so the reader can switch
+// palettes without a rebuild. The page is built with the artifact's own theme already selected.
+export function themeVariables(): string {
+  return FAMILY_NAMES.flatMap((family) => {
+    const { dark, light } = FAMILIES[family] as { dark?: Palette; light?: Palette }
+    const at = (mode: Mode) => `:root[data-palette="${family}"][data-mode="${mode}"]`
+    const darkOrLight = (dark ?? light) as Palette
+    const lightOrDark = (light ?? dark) as Palette
+    const autoRules = dark && light
+      ? [rule(at("auto"), "light dark", dark), `@media (prefers-color-scheme: light) {\n${rule(at("auto"), "light", light)}\n}`]
+      : [rule(at("auto"), dark ? "dark" : "light", darkOrLight)]
+    return [rule(at("dark"), dark ? "dark" : "light", darkOrLight), rule(at("light"), light ? "light" : "dark", lightOrDark), ...autoRules]
+  }).join("\n")
 }
 
 const MONO = "'JetBrains Mono', Menlo, Monaco, monospace"
@@ -130,10 +106,11 @@ export const BASE_STYLES = `
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { max-width: 48rem; margin: 0 auto; padding: 2rem 1.25rem; overflow-wrap: break-word; }
+body { margin: 0; }
+.artifact { max-width: 48rem; margin: 0 auto; padding: 2rem 1.25rem; overflow-wrap: break-word; }
 @media (max-width: 40rem) {
   :root { font-size: 14px; }
-  body { padding: 1rem 0.75rem; }
+  .artifact { padding: 1rem 0.75rem; }
 }
 h1, h2, h3, h4, h5, h6 { color: var(--a-heading); }
 a { color: var(--a-link); text-decoration: underline; }
@@ -159,6 +136,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .artifact-error { color: var(--a-danger); border: 1px solid var(--a-danger); padding: 0.75rem 1rem; text-align: left; }
 `
 
-export function stylesheet(themeName: ThemeName = DEFAULT_THEME, extensionStyles: readonly string[] = []): string {
-  return [themeVariables(THEMES[themeName]), BASE_STYLES, ...extensionStyles].join("\n")
+
+export function stylesheet(extensionStyles: readonly string[] = []): string {
+  return [themeVariables(), BASE_STYLES, ...extensionStyles].join("\n")
 }
