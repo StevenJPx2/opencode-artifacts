@@ -56,6 +56,15 @@ addEventListener("load", async () => {
     steps.controls = { status: status.localName, via: via.localName, dates: [...dates].map((picker) => picker.localName), nativeSelects: grid.querySelectorAll("select").length }
     steps.initial = { count: count(), copies: $(".artifact-grid-copies").textContent, status: options(status), rows: column(0).length, page: $(".artifact-grid-page-number").textContent }
 
+    // Picking narrows the rows; the field being used must not move or resize meanwhile.
+    const box = () => { const r = via.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)].join() }
+    const before = box()
+    via.querySelector("input").dispatchEvent(new doc.defaultView.PointerEvent("pointerdown", { bubbles: true }))
+    via.open = true; await settle()
+    via.querySelector('[value="source 3"]').click(); await settle()
+    steps.viaHeld = { same: box() === before, count: count() }
+    via.open = false; await settle()
+    via.querySelector(".artifact-combobox-chip-remove").click(); await settle()
     await choose(status, ["Rejected", "Interview"])
     steps.picked = { count: count(), status: options(status), statuses: [...new Set(column(2))].sort(), viaShown: [...via.querySelectorAll(".artifact-choice-item:not([data-empty])")].length }
     await choose(status, ["Rejected", "Interview"])
@@ -130,6 +139,7 @@ describe("interactive tables", () => {
     })
     // Picked dates carry a year; this table's dates do not, so only month and day count.
     expect(steps.dates).toEqual({ count: "3 of 30 rows", dates: ["11-10", "11-11", "11-12"] })
+    expect(steps.viaHeld).toEqual({ same: true, count: "3 of 30 rows" })
     expect(steps.viaMenu.items).toBe(12)
     expect(steps.viaMenu.height).toBeLessThanOrEqual(320)
     expect(steps.slider).toEqual({ thumbs: 2, shown: "0 – 1,975" })

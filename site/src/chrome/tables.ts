@@ -49,6 +49,37 @@ function groupRows(grid: Grid, columnCount: number): (row: ReturnType<Grid["getR
   }
 }
 
+// While the reader works the filters, the table keeps its column widths and height, so the field
+// in use and its open list stay put as rows come and go. Both are let go once focus leaves the table.
+function holdSize(wrapper: HTMLElement, table: HTMLTableElement, headers: readonly HTMLTableCellElement[]): void {
+  let held = false
+  const hold = () => {
+    if (held) return
+    held = true
+    const widths = headers.map((header) => header.getBoundingClientRect().width)
+    headers.forEach((header, index) => (header.style.width = widths[index] + "px"))
+    table.style.width = table.getBoundingClientRect().width + "px"
+    table.style.tableLayout = "fixed"
+    wrapper.style.minHeight = wrapper.getBoundingClientRect().height + "px"
+  }
+  const release = () => {
+    if (!held || wrapper.contains(document.activeElement) || wrapper.querySelector("[data-open]")) return
+    held = false
+    for (const header of headers) header.style.width = ""
+    table.style.width = ""
+    table.style.tableLayout = ""
+    wrapper.style.minHeight = ""
+  }
+  const filters = table.tHead?.querySelector(".artifact-grid-filters")
+  for (const type of ["pointerdown", "focusin"]) filters?.addEventListener(type, hold, true)
+  wrapper.addEventListener(
+    "openchange",
+    (event) => ((event as CustomEvent<{ value: boolean }>).detail.value ? hold() : setTimeout(release)),
+    true,
+  )
+  wrapper.addEventListener("focusout", () => setTimeout(release))
+}
+
 function enhance(scroller: HTMLElement, table: HTMLTableElement): void {
   const headers = [...table.querySelectorAll<HTMLTableCellElement>("thead th")]
   const body = table.tBodies[0]
@@ -72,6 +103,7 @@ function enhance(scroller: HTMLElement, table: HTMLTableElement): void {
   }
   grid.store.subscribe(render)
   render()
+  holdSize(wrapper, table, headers)
 }
 
 for (const scroller of document.querySelectorAll<HTMLElement>(".artifact-table")) {
