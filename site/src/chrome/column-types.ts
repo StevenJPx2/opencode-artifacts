@@ -5,8 +5,9 @@ export type ColumnKind = "number" | "date" | "category" | "text"
 
 // A kind wins when this share of a column's non-empty cells read as it.
 const KIND_SHARE = 0.8
-// A category has 2 to this many distinct values, each used about twice or more on average.
-const MAX_CATEGORY_VALUES = 12
+// A category (filtered with a dropdown) has 2 to this many distinct values, each used about twice
+// or more on average.
+const MAX_CATEGORY_VALUES = 60
 
 const NUMBER = /^[-+]?[$€£¥₹]?\s*[-+]?\d[\d,]*(?:\.\d+)?\s*%?$/
 
@@ -22,28 +23,52 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 // style dates orders correctly. A column mixing both forms is rare.
 const NO_YEAR = 2000
 
-function dateKey(year: number, month: number, day: number): number | undefined {
+type ReadDate = { key: number; hasYear: boolean }
+
+function dateOf(year: number | undefined, month: number, day: number): ReadDate | undefined {
   if (month < 1 || month > 12 || day < 1 || day > 31) return undefined
-  return Date.UTC(year, month - 1, day)
+  return { key: Date.UTC(year ?? NO_YEAR, month - 1, day), hasYear: year !== undefined }
 }
+
+const year = (text: string | undefined) => (text === undefined ? undefined : Number(text))
 
 function monthNumber(name: string): number {
   return MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1
 }
 
 // 2026-12-07, 2026/12/07 (with an optional time), 12-07 or 12/07 (month first), Dec 7, Dec 7 2026,
-// 7 Dec, 7 December 2026. Returns epoch ms, or undefined for anything else (such as "12-0x").
-export function parseDate(text: string): number | undefined {
+// 7 Dec, 7 December 2026. Anything else (such as "12-0x") is undefined.
+function readDate(text: string): ReadDate | undefined {
   const value = text.trim()
   let match = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?\S*)?$/.exec(value)
-  if (match) return dateKey(Number(match[1]), Number(match[2]), Number(match[3]))
+  if (match) return dateOf(year(match[1]), Number(match[2]), Number(match[3]))
   match = /^(\d{1,2})[-/](\d{1,2})$/.exec(value)
-  if (match) return dateKey(NO_YEAR, Number(match[1]), Number(match[2]))
+  if (match) return dateOf(undefined, Number(match[1]), Number(match[2]))
   match = /^([a-z]{3,9})\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?$/i.exec(value)
-  if (match && monthNumber(match[1] ?? "") > 0) return dateKey(Number(match[3] ?? NO_YEAR), monthNumber(match[1] ?? ""), Number(match[2]))
+  if (match && monthNumber(match[1] ?? "") > 0) return dateOf(year(match[3]), monthNumber(match[1] ?? ""), Number(match[2]))
   match = /^(\d{1,2})\s+([a-z]{3,9})\.?(?:,?\s+(\d{4}))?$/i.exec(value)
-  if (match && monthNumber(match[2] ?? "") > 0) return dateKey(Number(match[3] ?? NO_YEAR), monthNumber(match[2] ?? ""), Number(match[1]))
+  if (match && monthNumber(match[2] ?? "") > 0) return dateOf(year(match[3]), monthNumber(match[2] ?? ""), Number(match[1]))
   return undefined
+}
+
+// Epoch ms; a date without a year falls in a placeholder year.
+export function parseDate(text: string): number | undefined {
+  return readDate(text)?.key
+}
+
+// A date picker's value (2026-11-03) as the key it filters by. In a column whose dates have no
+// year, only the month and day count.
+export function pickedDateKey(picked: string, yearless: boolean): number | undefined {
+  const read = readDate(picked)
+  if (!read || !yearless) return read?.key
+  const date = new Date(read.key)
+  return Date.UTC(NO_YEAR, date.getUTCMonth(), date.getUTCDate())
+}
+
+// Whether most of a date column's cells leave out the year.
+export function isYearless(cells: readonly string[]): boolean {
+  const dates = cells.map(readDate).filter((date) => date !== undefined)
+  return dates.filter((date) => !date.hasYear).length * 2 > dates.length
 }
 
 function share(values: readonly string[], parse: (text: string) => number | undefined): number {

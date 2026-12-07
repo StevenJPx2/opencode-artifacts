@@ -1,0 +1,378 @@
+/* The page's own form controls (src/chrome/controls/): dropdowns, comboboxes and date fields.
+   Fields share one look with text boxes; popups share one look with the theme menu. */
+/* Every control sits inline, like the native element it stands for. */
+.artifact-select,
+.artifact-combobox,
+.artifact-date,
+.artifact-color,
+.artifact-number {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.artifact-select-trigger,
+.artifact-combobox-field,
+.artifact-date-field {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 1ch;
+  min-height: 2.25rem;
+  max-width: 100%;
+  font-size: 0.85rem;
+  color: var(--a-fg);
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+}
+.artifact-select-trigger {
+  justify-content: space-between;
+  min-width: 12ch;
+  padding: 0 1ch;
+  cursor: pointer;
+  text-align: left;
+}
+.artifact-select-trigger[data-placeholder],
+.artifact-combobox-input::placeholder,
+.artifact-date-input::placeholder {
+  color: var(--a-muted);
+}
+.artifact-select-trigger:hover,
+.artifact-combobox-field:hover,
+.artifact-date-field:hover {
+  border-color: var(--a-accent);
+}
+.artifact-select-trigger:focus-visible,
+.artifact-combobox-field:focus-within,
+.artifact-date-field:focus-within {
+  outline: 1px solid var(--a-accent);
+  outline-offset: -1px;
+}
+.artifact-select-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifact-select-arrow,
+.artifact-combobox-open {
+  color: var(--a-muted);
+}
+/* The typing field fills the box; the open and calendar buttons sit at its end. */
+.artifact-combobox-field,
+.artifact-date-field {
+  gap: 0;
+  padding-left: 0.6ch;
+}
+/* input.… outranks the page's general input rule (base.css). */
+input.artifact-combobox-input,
+input.artifact-date-input {
+  flex: 1 1 8ch;
+  min-width: 6ch;
+  min-height: 2rem;
+  padding: 0 0.4ch;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.artifact-combobox-chips {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0;
+  min-width: 0;
+}
+.artifact-combobox-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5ch;
+  padding-left: 0.6ch;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--a-fg-strong);
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+}
+.artifact-combobox-chip-remove,
+.artifact-combobox-open,
+.artifact-icon-button {
+  font: inherit;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0 0.6ch;
+  color: var(--a-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.artifact-combobox-chip-remove:hover,
+.artifact-combobox-open:hover,
+.artifact-icon-button:hover {
+  color: var(--a-fg-strong);
+  background: var(--a-surface);
+}
+
+/* Popups: never taller than 20rem or the room they have, scrolling inside. */
+.artifact-choice-menu,
+.artifact-date-menu {
+  z-index: 60;
+  box-sizing: border-box;
+  padding: 0.25rem 0;
+  font-size: 0.85rem;
+  color: var(--a-fg);
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+}
+.artifact-choice-menu {
+  min-width: max(var(--anchor-width), 18ch);
+  max-width: min(40ch, var(--available-width));
+  max-height: min(20rem, var(--available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.artifact-choice-group {
+  display: block;
+  padding: 0.4rem 1ch 0.2rem;
+  color: var(--a-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.artifact-choice-item {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  min-height: 2rem;
+  padding: 0 1.5ch 0 1ch;
+  cursor: pointer;
+}
+.artifact-choice-item {
+  outline: none;
+}
+.artifact-choice-item[data-highlighted] {
+  background: var(--a-surface);
+  color: var(--a-fg-strong);
+}
+.artifact-choice-item[data-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+/* A fixed slot for the check keeps labels aligned whether or not they are picked. */
+.artifact-choice-check {
+  display: inline-block;
+  width: 1.5ch;
+  color: var(--a-accent);
+}
+.artifact-choice-item:not([data-selected])::before {
+  content: "";
+  width: 1.5ch;
+}
+.artifact-choice-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.artifact-choice-count {
+  color: var(--a-muted);
+  font-variant-numeric: tabular-nums;
+}
+.artifact-choice-count:empty {
+  display: none;
+}
+.artifact-choice-empty {
+  display: block;
+  padding: 0.4rem 1ch;
+  color: var(--a-muted);
+}
+
+.artifact-date-menu {
+  padding: 0.5rem;
+}
+.artifact-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1ch;
+  padding-bottom: 0.25rem;
+}
+.artifact-calendar-heading {
+  color: var(--a-fg-strong);
+}
+/* The calendar lays out as a table: weeks are rows, days are cells. */
+.artifact-calendar-grid {
+  border-collapse: collapse;
+}
+.artifact-calendar-grid ui-calendar-weekday {
+  padding-bottom: 0.25rem;
+  text-align: center;
+  color: var(--a-muted);
+  font-size: 0.75rem;
+}
+.artifact-calendar-grid ui-calendar-day {
+  width: 2.25rem;
+  height: 2.25rem;
+  text-align: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.artifact-calendar-grid ui-calendar-day:hover,
+.artifact-calendar-grid ui-calendar-day:focus-visible {
+  background: var(--a-surface);
+  color: var(--a-fg-strong);
+  outline: none;
+}
+.artifact-calendar-grid ui-calendar-day[data-today] {
+  color: var(--a-accent);
+}
+.artifact-calendar-grid ui-calendar-day[data-selected] {
+  background: var(--a-accent);
+  color: var(--a-bg);
+}
+.artifact-calendar-grid ui-calendar-day[data-outside] {
+  color: var(--a-muted);
+}
+.artifact-calendar-grid ui-calendar-day[data-disabled],
+.artifact-calendar-grid ui-calendar-day[data-unavailable] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Color: a swatch button opening an area, a hue slider and a hex box. */
+.artifact-color-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 1ch;
+  min-height: 2.25rem;
+  padding: 0 1ch 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--a-fg);
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+  cursor: pointer;
+}
+.artifact-color-button:hover:not(:disabled) {
+  border-color: var(--a-accent);
+}
+.artifact-color-swatch {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--color-picker-color);
+  border: 1px solid var(--a-border);
+}
+.artifact-color-menu {
+  z-index: 60;
+  display: grid;
+  gap: 0.5rem;
+  width: 15rem;
+  padding: 0.5rem;
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+}
+.artifact-color-area {
+  position: relative;
+  display: block;
+  height: 9rem;
+  background: var(--color-area-background);
+  touch-action: none;
+}
+.artifact-color-hue {
+  position: relative;
+  display: block;
+  height: 0.9rem;
+  background: var(--color-slider-background);
+  touch-action: none;
+}
+.artifact-color-area-thumb,
+.artifact-color-hue-thumb {
+  width: 0.9rem;
+  height: 0.9rem;
+  translate: -50% -50%;
+  background: var(--color-picker-color);
+  border: 2px solid var(--a-fg-strong);
+  outline: 1px solid var(--a-bg);
+}
+.artifact-color-hue-thumb {
+  top: 50%;
+}
+input.artifact-color-hex {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Number: − and + around the value. */
+.artifact-number-field {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 2.25rem;
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+}
+.artifact-number-field:focus-within {
+  outline: 1px solid var(--a-accent);
+  outline-offset: -1px;
+}
+input.artifact-number-input {
+  width: 8ch;
+  padding: 0 0.5ch;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+/* Slider: a thin track filled up to a square thumb, the value after it. */
+.artifact-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5ch;
+  width: min(16rem, 100%);
+  vertical-align: middle;
+}
+.artifact-slider-control {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  height: 2rem;
+  touch-action: none;
+  cursor: pointer;
+}
+.artifact-slider-track {
+  position: relative;
+  width: 100%;
+  height: 0.25rem;
+  background: var(--a-border);
+}
+.artifact-slider-fill {
+  height: 100%;
+  background: var(--a-accent);
+}
+.artifact-slider-thumb {
+  width: 0.9rem;
+  height: 0.9rem;
+  top: 50%;
+  translate: -50% -50%;
+  background: var(--a-fg-strong);
+  border: 2px solid var(--a-accent);
+}
+.artifact-slider-thumb:has(:focus-visible) {
+  outline: 1px solid var(--a-accent);
+  outline-offset: 2px;
+}
+.artifact-slider-value {
+  min-width: 3ch;
+  color: var(--a-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .artifact-choice-item {
+    min-height: 2.75rem;
+  }
+  .artifact-select-trigger,
+  .artifact-combobox-field,
+  .artifact-date-field {
+    min-height: 2.75rem;
+  }
+}

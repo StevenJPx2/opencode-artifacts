@@ -1,9 +1,10 @@
-import { facets, filterRow, pager, sortHeaders, toolbar } from "./grid-controls.ts"
-import { appendAll, button, el } from "./grid-dom.ts"
+import { filterRow, pager, sortHeaders, toolbar } from "./grid-controls.ts"
+import { appendAll, button, el } from "./controls/dom.ts"
 import { createGrid, describeColumns, type Grid, type GridRow } from "./grid-model.ts"
 
 // Markdown tables with at least MIN_ROWS body rows become interactive. Each column's kind (number,
-// date, category or text, see column-types.ts) picks its filter; category values show with counts;
+// date, category or text, see column-types.ts) picks its filter: text box, value dropdown with
+// counts, min/max, or from/to date pickers;
 // rows can be grouped by any column whose values repeat; identical rows merge into one with ×N.
 // The page's own <tr> elements are reused, so cell content is never re-rendered or re-parsed.
 const MIN_ROWS = 6
@@ -58,16 +59,10 @@ function enhance(scroller: HTMLElement, table: HTMLTableElement): void {
 
   const wrapper = el("div", "artifact-grid")
   scroller.replaceWith(wrapper)
-  const controls = [
-    toolbar(grid, columns, rows.length),
-    facets(grid, columns),
-    filterRow(grid, columns),
-    pager(grid),
-    sortHeaders(grid, headers),
-  ]
-  const [bar, strips, filters, pages] = controls
-  if (!bar || !strips || !filters || !pages) return
-  appendAll(wrapper, bar.element, strips.element, scroller, pages.element)
+  const controls = [toolbar(grid, columns, rows.length), filterRow(grid, columns), pager(grid), sortHeaders(grid, headers)]
+  const [bar, filters, pages] = controls
+  if (!bar || !filters || !pages) return
+  appendAll(wrapper, bar.element, scroller, pages.element)
   table.tHead?.appendChild(filters.element)
   const heading = groupRows(grid, headers.length)
 

@@ -30,7 +30,7 @@ user the returned `url`.
   tables scroll sideways on phones instead of widening the page.
 - A table with 6 or more rows becomes interactive: a filter box, sortable headers and pages of 25
   rows. Each column's filter follows its data: numbers and dates get min/max or from/to ranges,
-  columns with a few repeating values (a status, a team) get clickable values with counts and can
+  columns with repeating values (a status, a team) get a multi-select of values with counts and can
   group the rows, other columns get a text filter. Identical rows merge into one marked ×N. So put
   data the reader may want to search, rank or count in one long table, keep a column to one kind
   of value, and write dates consistently (2026-12-07, 12-07 or Dec 7).
@@ -75,7 +75,8 @@ xychart-beta
 `![caption](/absolute/path/to/image.png)` embeds a local image (PNG, JPEG, GIF or WebP, up to
 100 KB) with its alt text as the caption. Remote image URLs are not loaded: they become a notice
 and a problem. Inline HTML such as `<kbd>`, `<sup>`, `<details>` and form controls (`<input>`, `<select>`,
-`<textarea>`, for mock-ups; they submit nowhere) works; `<script>`, `<iframe>`,
+`<textarea>`, for mock-ups; they submit nowhere) works, and selects and date, number, range and
+color inputs show as the page's styled controls; `<script>`, `<iframe>`,
 `<embed>` and `<object>` are removed and reported.
 
 ## Themes

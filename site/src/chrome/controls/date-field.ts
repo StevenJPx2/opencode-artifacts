@@ -1,0 +1,76 @@
+import "@ui-sdk/web/date-picker"
+import { appendAll, el } from "./dom.ts"
+
+// A styled date field: type a date in the reader's format or pick one from the calendar popup.
+// Its value is an ISO date ("2026-11-03") or empty.
+
+export type DateFieldConfig = {
+  label: string
+  placeholder: string
+  value?: string | undefined
+  min?: string | undefined
+  max?: string | undefined
+  disabled?: boolean
+  onChange?: (value: string) => void
+}
+
+function iconButton(text: string, label: string): HTMLButtonElement {
+  const button = el("button", "artifact-icon-button", text)
+  button.type = "button"
+  button.setAttribute("aria-label", label)
+  return button
+}
+
+// The calendar: month heading between previous and next, weekday names, then the weeks.
+function calendar(): HTMLElement[] {
+  const header = el("div", "artifact-calendar-header")
+  const previous = el("ui-calendar-previous", "")
+  previous.appendChild(iconButton("‹", "Previous month"))
+  const next = el("ui-calendar-next", "")
+  next.appendChild(iconButton("›", "Next month"))
+  appendAll(header, previous, el("ui-calendar-heading", "artifact-calendar-heading"), next)
+  const grid = el("ui-calendar-grid", "artifact-calendar-grid")
+  for (const [part, cell] of [
+    ["ui-calendar-weekdays", "ui-calendar-weekday"],
+    ["ui-calendar-weeks", "ui-calendar-day"],
+  ] as const) {
+    const row = el(part, "")
+    const template = document.createElement("template")
+    template.content.appendChild(document.createElement(cell))
+    row.appendChild(template)
+    grid.appendChild(row)
+  }
+  return [header, grid]
+}
+
+export function createDateField(config: DateFieldConfig): HTMLElement {
+  const root = el("ui-date-picker", "artifact-date")
+  for (const [name, value] of [
+    ["default-value", config.value],
+    ["min", config.min],
+    ["max", config.max],
+  ] as const) {
+    if (value) root.setAttribute(name, value)
+  }
+  if (config.disabled) root.setAttribute("disabled", "")
+  root.setAttribute("fixed-weeks", "")
+  const field = el("div", "artifact-date-field")
+  const input = el("input", "artifact-date-input")
+  input.placeholder = config.placeholder
+  input.setAttribute("aria-label", config.label)
+  const inputPart = el("ui-date-picker-input", "")
+  inputPart.appendChild(input)
+  const trigger = el("ui-date-picker-trigger", "")
+  trigger.appendChild(iconButton("▦", "Choose " + config.label))
+  appendAll(field, inputPart, trigger)
+  const content = el("ui-date-picker-content", "artifact-date-menu")
+  content.hidden = true
+  content.setAttribute("side-offset", "4")
+  appendAll(content, ...calendar())
+  appendAll(root, field, content)
+  root.addEventListener("valuechange", (event) => {
+    const value = (event as CustomEvent<{ value: string | null }>).detail.value
+    config.onChange?.(value ?? "")
+  })
+  return root
+}

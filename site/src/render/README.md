@@ -31,7 +31,9 @@ The page script (`src/chrome/`, one bundle):
 | `tables.ts` | Tables of 6+ rows: merges identical rows (×N), wires the controls, renders rows and group headings; the page's own rows are reordered, never re-rendered |
 | `column-types.ts`, `compare-cells.ts` | Each column's kind (number, date, category, text) from its cells; how cells parse, sort and compare |
 | `grid-model.ts` | The TanStack Table instance: features, per-kind filters (range, picked values, text), grouping |
-| `grid-controls.ts`, `grid-dom.ts` | Filter box, group-by picker, value chips with counts, filter row, pager, sort headers |
+| `grid-controls.ts` | Filter box, group-by picker, filter row (value pickers with counts, date and number ranges), pager, sort headers |
+| `controls/` | The page's styled controls on `@ui-sdk/web`: `choice.ts` (a dropdown up to 8 options, a combobox beyond), date, number, slider and color fields; `dom.ts` helpers |
+| `forms.ts` | Turns `<select>` and date, number, range and color inputs written in the Markdown into those controls |
 
 Dates come from the Worker: `published` on the first PUT (the plugin sends it back on edits) and
 `updated` on every PUT. "updated" shows only when it is more than a minute after "published".

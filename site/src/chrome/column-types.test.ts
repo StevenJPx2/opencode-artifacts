@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { compareCells } from "./compare-cells.ts"
-import { detectKind, isGroupable, parseDate, parseNumber } from "./column-types.ts"
+import { detectKind, isGroupable, isYearless, parseDate, parseNumber, pickedDateKey } from "./column-types.ts"
 
 const repeat = (values: string[], times: number) => Array.from({ length: times }, () => values).flat()
 
@@ -25,9 +25,20 @@ describe("table column types", () => {
     expect(detectKind(["12", "7", "1,024", "n/a", "3", "9"])).toBe("number")
     expect(detectKind(["11-03", "11-30", "12-0x", "12-03", "11-16", "11-06"])).toBe("date")
     expect(detectKind(repeat(["Awaiting reply", "Rejected", "Paused"], 4))).toBe("category")
+    // Like a "Via" column: 50 sources over 140 rows still repeat enough for a dropdown.
+    expect(detectKind(Array.from({ length: 140 }, (_, i) => "source " + (i % 50)))).toBe("category")
+    expect(detectKind(Array.from({ length: 140 }, (_, i) => "source " + (i % 70)))).toBe("text")
     expect(detectKind(Array.from({ length: 20 }, (_, i) => "Company " + i))).toBe("text")
     expect(detectKind(["", " "])).toBe("text")
     expect(detectKind(repeat(["the same note"], 8))).toBe("text")
+  })
+
+  test("a picked date filters a column without years by month and day", () => {
+    expect(isYearless(["11-03", "12-07", "2026-01-02"])).toBe(true)
+    expect(isYearless(["2026-11-03", "Dec 7, 2026", "12-07"])).toBe(false)
+    expect(pickedDateKey("2026-11-03", true)).toBe(parseDate("11-03"))
+    expect(pickedDateKey("2026-11-03", false)).toBe(Date.UTC(2026, 10, 3))
+    expect(pickedDateKey("", true)).toBeUndefined()
   })
 
   test("grouping is offered when values repeat", () => {

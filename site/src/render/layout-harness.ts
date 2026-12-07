@@ -82,7 +82,7 @@ export async function runInChrome(chrome: string, harness: string, options: { cr
       "file://" + page,
     ]
     const dom = await new Promise<string>((resolve, reject) =>
-      execFile(chrome, args, { timeout: 60_000, maxBuffer: 64_000_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout))),
+      execFile(chrome, args, { timeout: 110_000, maxBuffer: 64_000_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout))),
     )
     const result = dom.match(/<pre id="result">([^<]*)<\/pre>/)?.[1]
     if (result === undefined) throw new Error("the harness page left no result")

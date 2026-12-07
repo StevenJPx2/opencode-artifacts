@@ -1,14 +1,10 @@
-import { appendAll, button, el, searchInput } from "./grid-dom.ts"
+import { createChoice } from "./controls/choice.ts"
+import { createDateField } from "./controls/date-field.ts"
+import { appendAll, button, el, searchInput } from "./controls/dom.ts"
 import type { Grid, GridColumn, RangeFilter } from "./grid-model.ts"
 
 // Each control is built once and keeps itself in sync through its update, called on every change.
 export type Control = { element: HTMLElement; update: () => void }
-
-const MAX_FACET_COLUMNS = 4
-
-function noControl(): Control {
-  return { element: el("span", ""), update: () => {} }
-}
 
 // Filter box, row count and the group-by picker.
 export function toolbar(grid: Grid, columns: readonly GridColumn[], total: number): Control {
@@ -22,14 +18,19 @@ export function toolbar(grid: Grid, columns: readonly GridColumn[], total: numbe
   )
   const groupable = columns.filter((column) => column.groupable)
   if (groupable.length > 0) {
-    const picker = el("select", "artifact-grid-group-by")
-    picker.setAttribute("aria-label", "Group rows by")
-    appendAll(picker, new Option("no grouping", ""), ...groupable.map((column) => new Option("group by " + column.label, column.id)))
-    picker.addEventListener("change", () => {
-      grid.setExpanded({})
-      grid.setGrouping(picker.value ? [picker.value] : [])
+    const picker = createChoice({
+      label: "Group rows by",
+      placeholder: "no grouping",
+      options: [
+        { value: "", label: "no grouping" },
+        ...groupable.map((column) => ({ value: column.id, label: "group by " + column.label })),
+      ],
+      onChange: ([id]) => {
+        grid.setExpanded({})
+        grid.setGrouping(id ? [id] : [])
+      },
     })
-    bar.appendChild(picker)
+    bar.appendChild(picker.element)
   }
   const update = () => {
     const shown = grid.getFilteredRowModel().rows.length
@@ -45,63 +46,50 @@ function byFrequency(cells: readonly string[]): string[] {
   return [...counts.keys()].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
 }
 
-// One strip per category column: every value with how many rows have it under the other filters.
-// Clicking values picks them; the column then shows only rows with a picked value.
-export function facets(grid: Grid, columns: readonly GridColumn[]): Control {
-  const categories = columns.filter((column) => column.kind === "category").slice(0, MAX_FACET_COLUMNS)
-  if (categories.length === 0) return noControl()
-  const container = el("div", "artifact-grid-facets")
-  const updates = categories.map((column) => {
-    const strip = el("div", "artifact-grid-facet")
-    strip.setAttribute("role", "group")
-    strip.setAttribute("aria-label", column.label)
-    const values = byFrequency(column.values)
-    const picked = () => (grid.getColumn(column.id)?.getFilterValue() as string[] | undefined) ?? []
-    const toggle = (value: string) => {
-      const next = picked().includes(value) ? picked().filter((item) => item !== value) : [...picked(), value]
-      grid.getColumn(column.id)?.setFilterValue(next.length > 0 ? next : undefined)
-    }
-    const chips = values.map((value) => button("artifact-grid-chip", "", () => toggle(value)))
-    appendAll(strip, el("span", "artifact-grid-facet-label", column.label), ...chips)
-    container.appendChild(strip)
-    return () => {
-      const counts = grid.getColumn(column.id)?.getFacetedUniqueValues() ?? new Map<unknown, number>()
-      chips.forEach((chip, index) => {
-        const value = values[index] ?? ""
-        chip.textContent = value + " " + (counts.get(value) ?? 0)
-        chip.setAttribute("aria-pressed", String(picked().includes(value)))
-      })
-    }
+// The column's values, most common first, each with how many rows have it under the other filters
+// (a column's own picks never hide its alternatives). Several can be picked.
+function categoryCell(grid: Grid, column: GridColumn): Control {
+  const cell = el("td", "")
+  const choice = createChoice({
+    label: "Filter " + column.label,
+    placeholder: "any",
+    multiple: true,
+    options: byFrequency(column.values).map((value) => ({ value, label: value })),
+    onChange: (picked) => grid.getColumn(column.id)?.setFilterValue(picked.length > 0 ? picked : undefined),
   })
-  return { element: container, update: () => updates.forEach((update) => update()) }
+  cell.appendChild(choice.element)
+  const update = () => choice.setCounts((grid.getColumn(column.id)?.getFacetedUniqueValues() ?? new Map()) as Map<string, number>)
+  return { element: cell, update }
 }
 
 function rangeCell(grid: Grid, column: GridColumn): Control {
-  const cell = el("td", "artifact-grid-range")
-  const [low, high] = column.kind === "date" ? ["from", "to"] : ["min", "max"]
+  const cell = el("td", "")
+  const fields = el("div", "artifact-grid-range")
+  cell.appendChild(fields)
+  const date = column.kind === "date"
+  const [low, high] = date ? ["from", "to"] : ["min", "max"]
   const range: RangeFilter = ["", ""]
   const set = (side: 0 | 1, value: string) => {
     range[side] = value.trim()
     grid.getColumn(column.id)?.setFilterValue(range[0] || range[1] ? [...range] : undefined)
   }
-  appendAll(
-    cell,
-    searchInput(column.label + " " + low, low, (value) => set(0, value)),
-    searchInput(column.label + " " + high, high, (value) => set(1, value)),
-  )
+  if (date) {
+    appendAll(
+      fields,
+      createDateField({ label: column.label + " " + low, placeholder: low, onChange: (value) => set(0, value) }),
+      createDateField({ label: column.label + " " + high, placeholder: high, onChange: (value) => set(1, value) }),
+    )
+  } else {
+    appendAll(
+      fields,
+      searchInput(column.label + " " + low, low, (value) => set(0, value)),
+      searchInput(column.label + " " + high, high, (value) => set(1, value)),
+    )
+  }
   return { element: cell, update: () => {} }
 }
 
-function categoryCell(grid: Grid, column: GridColumn): Control {
-  const cell = el("td", "artifact-grid-picked")
-  const update = () => {
-    const picked = (grid.getColumn(column.id)?.getFilterValue() as string[] | undefined) ?? []
-    cell.textContent = picked.length === 0 ? "any" : picked.length === 1 ? (picked[0] ?? "") : picked.length + " picked"
-  }
-  return { element: cell, update }
-}
-
-// The row under the headers: a text box, a from/to or min/max pair, or the picked categories.
+// The row under the headers: a text box, a value picker, a min/max pair or a from/to date pair.
 export function filterRow(grid: Grid, columns: readonly GridColumn[]): Control {
   const row = el("tr", "artifact-grid-filters")
   const cells = columns.map((column) => {
