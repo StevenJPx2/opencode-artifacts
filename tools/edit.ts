@@ -47,7 +47,8 @@ export const editTool = {
     const current = readRecord(id)
     if (!current) throw new Error("artifact not found or expired")
     // Artifacts published as HTML before Markdown became the only format stay served until they expire.
-    if (current.markdown === undefined) throw new Error("this artifact was published as HTML and can no longer be edited; publish a new Markdown artifact instead")
+    if (current.markdown === undefined)
+      throw new Error("this artifact was published as HTML and can no longer be edited; publish a new Markdown artifact instead")
 
     const hasContent = Object.values(content).some((value) => value !== undefined)
     if (patch !== undefined && hasContent) throw new Error("provide either patch or file/markdown/theme, not both")
@@ -64,7 +65,14 @@ export const editTool = {
     validateInput(nextTitle, next.html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
 
     const expiresAt = ttlMinutes === undefined ? current.expiresAt : Date.now() + ttlMinutes * 60_000
-    const record: ArtifactRecord = { title: nextTitle, html: next.html, scriptHashes: next.scriptHashes, markdown: next.markdown, theme: next.theme, expiresAt }
+    const record: ArtifactRecord = {
+      title: nextTitle,
+      html: next.html,
+      scriptHashes: next.scriptHashes,
+      markdown: next.markdown,
+      theme: next.theme,
+      expiresAt,
+    }
     writeRecord(id, record)
     return { content: await artifactResult(id, record) }
   },

@@ -18,7 +18,9 @@ const MAX_SCRIPT_HASHES = 8
 const SCRIPT_HASH = /^sha256-[A-Za-z0-9+/]{43}=$/
 
 export function isScriptHashes(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length <= MAX_SCRIPT_HASHES && value.every((hash) => typeof hash === "string" && SCRIPT_HASH.test(hash))
+  return (
+    Array.isArray(value) && value.length <= MAX_SCRIPT_HASHES && value.every((hash) => typeof hash === "string" && SCRIPT_HASH.test(hash))
+  )
 }
 
 export function htmlBytes(html: string): number {

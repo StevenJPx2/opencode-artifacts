@@ -6,13 +6,13 @@ import { artifactsSkill } from "./skills/artifacts.ts"
 
 export default Plugin.define({
   id: "artifacts",
-  setup(ctx) {
-    ctx.tool.transform((editor) => {
+  async setup(ctx) {
+    await ctx.tool.transform((editor) => {
       editor.add(publishTool)
       editor.add(editTool)
       editor.add(deleteTool)
     })
-    ctx.skill.transform((editor) => {
+    await ctx.skill.transform((editor) => {
       editor.add(artifactsSkill)
     })
   },

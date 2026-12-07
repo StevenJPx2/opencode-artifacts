@@ -64,11 +64,18 @@ function harnessPage(cases: readonly LayoutCase[], widths: readonly number[]): s
   const frames = cases.flatMap((layoutCase) =>
     widths.map(
       (width) =>
-        '<iframe data-case="' + attribute(layoutCase.name) + '" data-width="' + width + '" style="width:' + width +
-        'px;height:900px;border:0;display:block" srcdoc="' + attribute(layoutCase.html) + '"></iframe>',
+        '<iframe data-case="' +
+        attribute(layoutCase.name) +
+        '" data-width="' +
+        width +
+        '" style="width:' +
+        width +
+        'px;height:900px;border:0;display:block" srcdoc="' +
+        attribute(layoutCase.html) +
+        '"></iframe>',
     ),
   )
-  return "<!doctype html><html><body><pre id=\"result\"></pre>" + frames.join("") + "<script>" + MEASURE + "</script></body></html>"
+  return '<!doctype html><html><body><pre id="result"></pre>' + frames.join("") + "<script>" + MEASURE + "</script></body></html>"
 }
 
 type Measurement = Overflow & { clientWidth: number }
@@ -84,8 +91,16 @@ export async function findOverflows(
     const page = join(directory, "harness.html")
     writeFileSync(page, harnessPage(cases, widths))
     const chromeProcess = Bun.spawn(
-      [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--user-data-dir=" + join(directory, "profile"),
-        "--virtual-time-budget=10000", "--dump-dom", "file://" + page],
+      [
+        chrome,
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--user-data-dir=" + join(directory, "profile"),
+        "--virtual-time-budget=10000",
+        "--dump-dom",
+        "file://" + page,
+      ],
       { stdout: "pipe", stderr: "ignore" },
     )
     const timeout = setTimeout(() => chromeProcess.kill(), 60_000)
@@ -97,9 +112,7 @@ export async function findOverflows(
     const measured = JSON.parse(json.replaceAll("&quot;", '"').replaceAll("&amp;", "&")) as Measurement[]
     if (measured.length !== cases.length * widths.length) throw new Error("layout harness measured " + measured.length + " frames")
 
-    return measured
-      .filter((m) => m.scrollWidth > m.clientWidth)
-      .map(({ clientWidth: _clientWidth, ...overflow }) => overflow)
+    return measured.filter((m) => m.scrollWidth > m.clientWidth).map(({ clientWidth: _clientWidth, ...overflow }) => overflow)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }

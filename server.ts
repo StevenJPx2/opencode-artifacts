@@ -6,10 +6,7 @@ export const ARTIFACT_HOST = "at.stjhn.xyz"
 export const HEALTH_SERVICE = "opencode-artifacts"
 export const LOCAL_ARTIFACT_PATH = "/__artifact"
 
-export type Route =
-  | { kind: "health" }
-  | { kind: "artifact"; id: string }
-  | { kind: "not-found" }
+export type Route = { kind: "health" } | { kind: "artifact"; id: string } | { kind: "not-found" }
 
 const LOCAL_ROUTE = new RegExp(`^${LOCAL_ARTIFACT_PATH}/(${ID_HEX})$`)
 const PUBLIC_ROUTE = new RegExp(`^/(${ID_HEX})$`)
@@ -24,11 +21,7 @@ export function routeRequest(host: string, pathname: string): Route {
 
   if (isLocalhost && pathname === "/health") return { kind: "health" }
 
-  const id = isLocalhost
-    ? pathname.match(LOCAL_ROUTE)?.[1]
-    : hostname === ARTIFACT_HOST
-      ? pathname.match(PUBLIC_ROUTE)?.[1]
-      : undefined
+  const id = isLocalhost ? pathname.match(LOCAL_ROUTE)?.[1] : hostname === ARTIFACT_HOST ? pathname.match(PUBLIC_ROUTE)?.[1] : undefined
   return id ? { kind: "artifact", id } : { kind: "not-found" }
 }
 

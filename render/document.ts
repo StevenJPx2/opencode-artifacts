@@ -1,14 +1,9 @@
 import { readFileSync } from "node:fs"
 import { buildPage, scriptHash } from "./astro.ts"
-import { extensionStyles, type Extension } from "./extension.ts"
-import { charts } from "./extensions/chart.ts"
-import { codeBlocks } from "./extensions/code.ts"
-import { localImages } from "./extensions/image.ts"
-import { mermaid } from "./extensions/mermaid.ts"
+import { extensionStyles } from "./extension.ts"
+import { EXTENSIONS } from "./extensions/index.ts"
 import { addLightboxes, LIGHTBOX_STYLES } from "./lightbox.ts"
 import { DEFAULT_THEME, stylesheet, type ThemeName } from "./theme.ts"
-
-export const EXTENSIONS: readonly Extension[] = [mermaid, charts, localImages, codeBlocks]
 
 export type Presentation = { title?: string | undefined; theme?: ThemeName | undefined }
 
@@ -26,26 +21,18 @@ function wrapTables(html: string): string {
   return html.replaceAll("<table>", '<div class="artifact-table"><table>').replaceAll("</table>", "</table></div>")
 }
 
-export async function renderPage(
-  markdown: string,
-  presentation: Presentation = {},
-  extensions: readonly Extension[] = EXTENSIONS,
-): Promise<RenderedPage> {
+export async function renderPage(markdown: string, presentation: Presentation = {}): Promise<RenderedPage> {
   const theme = presentation.theme ?? DEFAULT_THEME
-  const css = stylesheet([...extensionStyles(extensions), LIGHTBOX_STYLES])
-  const page = await buildPage({ markdown, title: presentation.title ?? "Artifact", theme, css }, extensions)
+  const css = stylesheet([...extensionStyles(EXTENSIONS), LIGHTBOX_STYLES])
+  const page = await buildPage({ markdown, title: presentation.title ?? "Artifact", theme, css })
   const html = wrapTables(addLightboxes(page.html))
   // Post-processing must leave the page's own scripts byte-for-byte intact, or their hashes break.
   for (const script of page.scripts) if (!html.includes(script)) throw new Error("page script changed after the build")
   return { html, scriptHashes: [...new Set(page.scripts.map(scriptHash))] }
 }
 
-export async function renderMarkdown(
-  markdown: string,
-  presentation: Presentation = {},
-  extensions: readonly Extension[] = EXTENSIONS,
-): Promise<string> {
-  return (await renderPage(markdown, presentation, extensions)).html
+export async function renderMarkdown(markdown: string, presentation: Presentation = {}): Promise<string> {
+  return (await renderPage(markdown, presentation)).html
 }
 
 function chooseMarkdown(content: ArtifactContent, prior: string | undefined): string {

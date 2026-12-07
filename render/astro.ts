@@ -1,22 +1,22 @@
 import { unified } from "@astrojs/markdown-remark"
 import { build } from "astro"
+import { spawn } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { remarkExtensions, type Extension } from "./extension.ts"
+import { remarkExtensions } from "./extension.ts"
+import { EXTENSIONS } from "./extensions/index.ts"
 
 const SITE_ROOT = fileURLToPath(new URL("../site", import.meta.url))
 const LAYOUT = join(SITE_ROOT, "src", "layouts", "Artifact.astro")
+const SELF = fileURLToPath(import.meta.url)
 const BUILD_TIMEOUT_MS = 60_000
 
 export type PageInput = { markdown: string; title: string; css: string; theme: string }
 // scripts are the exact texts of the page's own inline scripts, for CSP hashes.
 export type BuiltPage = { html: string; scripts: string[] }
-
-// Astro builds one project at a time; publishes queue behind each other.
-let queue: Promise<unknown> = Promise.resolve()
 
 // JSON strings are valid YAML scalars, so frontmatter values need no YAML escaping.
 function page(input: PageInput): string {
@@ -57,48 +57,78 @@ export function scriptHash(text: string): string {
 // so every emitted stylesheet is inlined into the head and any leftover link is dropped.
 function inlineStyles(dist: string, html: string): string {
   const assets = join(dist, "_astro")
-  const files = existsSync(assets) ? readdirSync(assets).filter((name) => name.endsWith(".css")).sort() : []
+  const files = existsSync(assets)
+    ? readdirSync(assets)
+        .filter((name) => name.endsWith(".css"))
+        .sort()
+    : []
   const css = files.map((name) => readFileSync(join(assets, name), "utf8")).join("\n")
   const unlinked = html.replace(/<link rel="stylesheet" href="\/_astro\/[^"]+\.css"\s*\/?>/g, "")
   return css === "" ? unlinked : unlinked.replace("</head>", "<style>" + css.replaceAll("</style", "<\\/style") + "</style></head>")
 }
 
-async function buildOnce(input: PageInput, extensions: readonly Extension[]): Promise<BuiltPage> {
+// Runs inside the child process, whose cwd is the work directory: Astro puts its build state
+// (.astro/) under the cwd, so this keeps it out of the user's project and apart from other builds.
+async function buildInWorkDir(work: string, input: PageInput): Promise<BuiltPage> {
+  const srcDir = join(work, "src")
+  mkdirSync(join(srcDir, "pages"), { recursive: true })
+  writeFileSync(join(srcDir, "pages", "index.md"), page(input))
+  await build({
+    root: SITE_ROOT,
+    srcDir,
+    outDir: join(work, "dist"),
+    cacheDir: join(work, "cache"),
+    logLevel: "silent",
+    build: { inlineStylesheets: "always" },
+    // One page, one script: keep lazily loaded modules in the same bundle so it can be inlined.
+    vite: { build: { rolldownOptions: { output: { codeSplitting: false } } } },
+    markdown: { syntaxHighlight: false, processor: unified({ remarkPlugins: [remarkExtensions(EXTENSIONS)] }) },
+  })
+  const dist = join(work, "dist")
+  const styled = inlineStyles(dist, readFileSync(join(dist, "index.html"), "utf8"))
+  const scripts = headScripts(styled)
+  return { html: inlineScripts(dist, styled, scripts), scripts }
+}
+
+function runChild(work: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn("bun", [SELF], { cwd: work, stdio: ["ignore", "ignore", "pipe"] })
+    let stderr = ""
+    child.stderr.on("data", (chunk: Buffer) => {
+      if (stderr.length < 4000) stderr += chunk.toString()
+    })
+    const timer = setTimeout(() => child.kill("SIGKILL"), BUILD_TIMEOUT_MS)
+    child.on("error", reject)
+    child.on("exit", (code, signal) => {
+      clearTimeout(timer)
+      if (code === 0) return resolve()
+      if (signal === "SIGKILL") return reject(new Error("artifact build took longer than " + BUILD_TIMEOUT_MS / 1000 + "s"))
+      reject(
+        new Error(
+          "artifact build failed: " +
+            (stderr
+              .trim()
+              .split("\n")
+              .find((line) => /error/i.test(line)) ?? stderr.trim()),
+        ),
+      )
+    })
+  })
+}
+
+export async function buildPage(input: PageInput): Promise<BuiltPage> {
   const work = mkdtempSync(join(tmpdir(), "artifact-build-"))
   try {
-    const srcDir = join(work, "src")
-    mkdirSync(join(srcDir, "pages"), { recursive: true })
-    writeFileSync(join(srcDir, "pages", "index.md"), page(input))
-    await build({
-      root: SITE_ROOT,
-      srcDir,
-      outDir: join(work, "dist"),
-      cacheDir: join(work, "cache"),
-      logLevel: "silent",
-      build: { inlineStylesheets: "always" },
-      // One page, one script: keep lazily loaded modules in the same bundle so it can be inlined.
-      vite: { build: { rolldownOptions: { output: { codeSplitting: false } } } },
-      markdown: { syntaxHighlight: false, processor: unified({ remarkPlugins: [remarkExtensions(extensions)] }) },
-    })
-    const dist = join(work, "dist")
-    const styled = inlineStyles(dist, readFileSync(join(dist, "index.html"), "utf8"))
-    const scripts = headScripts(styled)
-    return { html: inlineScripts(dist, styled, scripts), scripts }
+    writeFileSync(join(work, "input.json"), JSON.stringify(input))
+    await runChild(work)
+    return JSON.parse(readFileSync(join(work, "output.json"), "utf8")) as BuiltPage
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
 }
 
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("artifact build took longer than " + BUILD_TIMEOUT_MS / 1000 + "s")), BUILD_TIMEOUT_MS)
-  })
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
-}
-
-export function buildPage(input: PageInput, extensions: readonly Extension[]): Promise<BuiltPage> {
-  const result = queue.then(() => buildOnce(input, extensions))
-  queue = result.catch(() => undefined)
-  return withTimeout(result)
+if (import.meta.main) {
+  const work = process.cwd()
+  const input = JSON.parse(readFileSync(join(work, "input.json"), "utf8")) as PageInput
+  writeFileSync(join(work, "output.json"), JSON.stringify(await buildInWorkDir(work, input)))
 }

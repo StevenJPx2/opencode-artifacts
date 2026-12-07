@@ -5,11 +5,25 @@
 const ZOOMABLE = /<figure id="([^"]+)" class="([^"]*)"([^>]*) data-zoom(?:="")?>/g
 
 export function addLightboxes(html: string): string {
-  return html.replace(ZOOMABLE, (_match, id: string, classes: string, attributes: string) =>
-    '<a id="' + id + '-at" class="artifact-zoom-anchor"></a>' +
-    '<figure id="' + id + '" class="' + classes + ' artifact-zoom"' + attributes + ">" +
-    '<a class="artifact-zoom-open" href="#' + id + '" aria-label="Expand"></a>' +
-    '<a class="artifact-zoom-close" href="#' + id + '-at" aria-label="Close">[x] close</a>',
+  return html.replace(
+    ZOOMABLE,
+    (_match, id: string, classes: string, attributes: string) =>
+      '<a id="' +
+      id +
+      '-at" class="artifact-zoom-anchor"></a>' +
+      '<figure id="' +
+      id +
+      '" class="' +
+      classes +
+      ' artifact-zoom"' +
+      attributes +
+      ">" +
+      '<a class="artifact-zoom-open" href="#' +
+      id +
+      '" aria-label="Expand"></a>' +
+      '<a class="artifact-zoom-close" href="#' +
+      id +
+      '-at" aria-label="Close">[x] close</a>',
   )
 }
 

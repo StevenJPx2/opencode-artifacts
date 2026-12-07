@@ -86,9 +86,10 @@ export function themeVariables(): string {
     const at = (mode: Mode) => `:root[data-palette="${family}"][data-mode="${mode}"]`
     const darkOrLight = (dark ?? light) as Palette
     const lightOrDark = (light ?? dark) as Palette
-    const autoRules = dark && light
-      ? [rule(at("auto"), "light dark", dark), `@media (prefers-color-scheme: light) {\n${rule(at("auto"), "light", light)}\n}`]
-      : [rule(at("auto"), dark ? "dark" : "light", darkOrLight)]
+    const autoRules =
+      dark && light
+        ? [rule(at("auto"), "light dark", dark), `@media (prefers-color-scheme: light) {\n${rule(at("auto"), "light", light)}\n}`]
+        : [rule(at("auto"), dark ? "dark" : "light", darkOrLight)]
     return [rule(at("dark"), dark ? "dark" : "light", darkOrLight), rule(at("light"), light ? "light" : "dark", lightOrDark), ...autoRules]
   }).join("\n")
 }
@@ -135,7 +136,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 ::selection { background: var(--a-border); }
 .artifact-error { color: var(--a-danger); border: 1px solid var(--a-danger); padding: 0.75rem 1rem; text-align: left; }
 `
-
 
 export function stylesheet(extensionStyles: readonly string[] = []): string {
   return [themeVariables(), BASE_STYLES, ...extensionStyles].join("\n")

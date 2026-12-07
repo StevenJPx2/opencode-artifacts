@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { deflateSync } from "node:zlib"
-import { EXTENSIONS, renderMarkdown } from "./document.ts"
+import { renderMarkdown } from "./document.ts"
+import { EXTENSIONS } from "./extensions/index.ts"
 import { findChrome, findOverflows, VIEWPORT_WIDTHS, type LayoutCase, type Overflow } from "./layout-harness.ts"
 import { THEME_NAMES } from "./theme.ts"
 
@@ -54,9 +55,15 @@ const LONG_WORD = "supercalifragilistic".repeat(12)
 const LONG_URL = "https://example.com/" + "a-very-long-path-segment/".repeat(10) + "?q=" + "x".repeat(80)
 
 const manyColumns = (columns: number) =>
-  "| " + Array.from({ length: columns }, (_, i) => "column " + i).join(" | ") + " |\n" +
-  "|" + "---|".repeat(columns) + "\n" +
-  "| " + Array.from({ length: columns }, (_, i) => (i === 3 ? "a long note that keeps going and going and going" : "value " + i)).join(" | ") + " |"
+  "| " +
+  Array.from({ length: columns }, (_, i) => "column " + i).join(" | ") +
+  " |\n" +
+  "|" +
+  "---|".repeat(columns) +
+  "\n" +
+  "| " +
+  Array.from({ length: columns }, (_, i) => (i === 3 ? "a long note that keeps going and going and going" : "value " + i)).join(" | ") +
+  " |"
 
 const wideChart = JSON.stringify({
   title: "Wide chart with a very long title that should be clipped rather than widen the page",
@@ -66,13 +73,15 @@ const wideChart = JSON.stringify({
   encoding: { x: { field: "label", type: "nominal" }, y: { field: "value", type: "quantitative" } },
 })
 
-const wideMermaid = "flowchart LR\n" + Array.from({ length: 14 }, (_, i) => "  N" + i + "[Step number " + i + "] --> N" + (i + 1)).join("\n")
+const wideMermaid =
+  "flowchart LR\n" + Array.from({ length: 14 }, (_, i) => "  N" + i + "[Step number " + i + "] --> N" + (i + 1)).join("\n")
 
 // Worst-case Markdown for each extension, keyed by extension name.
 const EXTENSION_FIXTURES: Record<string, () => string> = {
   mermaid: () => F + "mermaid\n" + wideMermaid + "\n" + F,
   charts: () => F + "chart\n" + wideChart + "\n" + F,
-  code: () => F + "python\n" + ("x = " + "[1, 2, 3] + ".repeat(40) + "[]\n").repeat(3) + F + "\n\n" + F + "\n" + "unlabelled".repeat(40) + "\n" + F,
+  code: () =>
+    F + "python\n" + ("x = " + "[1, 2, 3] + ".repeat(40) + "[]\n").repeat(3) + F + "\n\n" + F + "\n" + "unlabelled".repeat(40) + "\n" + F,
   "local-images": () => {
     const path = join(fixtureRoot, "wide.png")
     writeFileSync(path, widePng(2400, 40))
@@ -101,11 +110,19 @@ async function buildCases(): Promise<LayoutCase[]> {
   for (const theme of THEME_NAMES) {
     cases.push({ name: "theme: " + theme, html: await renderMarkdown(Object.values(ELEMENT_FIXTURES).join("\n\n"), { theme }) })
   }
-  const longHeadings = ["# " + "Overlong title ".repeat(12), "## " + "Unbroken".repeat(30), "### Third level", "## Short"].join("\n\ntext\n\n")
+  const longHeadings = ["# " + "Overlong title ".repeat(12), "## " + "Unbroken".repeat(30), "### Third level", "## Short"].join(
+    "\n\ntext\n\n",
+  )
   const withRail = await renderMarkdown(longHeadings, { title: "Title ".repeat(30) })
   cases.push({ name: "scrollspy: long headings", html: withRail })
-  cases.push({ name: "scrollspy: sheet open", html: withRail.replace('<details class="artifact-sheet">', '<details class="artifact-sheet" open>') })
-  cases.push({ name: "raw html: bare wide table", html: await renderMarkdown("<table><tr>" + "<td>cell value</td>".repeat(30) + "</tr></table>") })
+  cases.push({
+    name: "scrollspy: sheet open",
+    html: withRail.replace('<details class="artifact-sheet">', '<details class="artifact-sheet" open>'),
+  })
+  cases.push({
+    name: "raw html: bare wide table",
+    html: await renderMarkdown("<table><tr>" + "<td>cell value</td>".repeat(30) + "</tr></table>"),
+  })
   return cases
 }
 
@@ -136,7 +153,10 @@ describe("artifact layout fits the screen", () => {
   }, 120_000)
 
   test("the harness detects a page that is too wide", async () => {
-    const canary = { name: "canary", html: '<!doctype html><meta name="viewport" content="width=device-width"><div style="width:2000px">too wide</div>' }
+    const canary = {
+      name: "canary",
+      html: '<!doctype html><meta name="viewport" content="width=device-width"><div style="width:2000px">too wide</div>',
+    }
     const found = await findOverflows(chrome, [canary], [375])
     expect(found).toHaveLength(1)
     expect(found[0]?.offenders).toContain("div")

@@ -75,7 +75,9 @@ async function publishPublicly(id: string, record: ArtifactRecord): Promise<Publ
       await pushArtifact(remote, id, { html: record.html, scriptHashes: record.scriptHashes ?? [], expiresAt: record.expiresAt })
       return { url: remoteUrl(remote, id), via: "worker" }
     } catch (error) {
-      return { warning: `Artifact Worker rejected the upload (${error instanceof Error ? error.message : String(error)}); artifact is available via localUrl only.` }
+      return {
+        warning: `Artifact Worker rejected the upload (${error instanceof Error ? error.message : String(error)}); artifact is available via localUrl only.`,
+      }
     }
   }
   if (await publicUrlRespondsWith(publicArtifactUrl(id), record.html)) return { url: publicArtifactUrl(id), via: "tunnel" }

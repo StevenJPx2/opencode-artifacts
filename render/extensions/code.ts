@@ -63,7 +63,13 @@ export const codeBlocks: Extension = {
   code(source, lang) {
     const label = lang ? '<span class="artifact-code-lang">' + escapeHtml(lang) + "</span>" : ""
     // The copy button stays hidden until the page script runs; without scripts it would do nothing.
-    return '<div class="artifact-code">' + label + '<button type="button" class="artifact-copy" hidden>copy</button>' + highlight(source.replace(/\n$/, ""), lang) + "</div>"
+    return (
+      '<div class="artifact-code">' +
+      label +
+      '<button type="button" class="artifact-copy" hidden>copy</button>' +
+      highlight(source.replace(/\n$/, ""), lang) +
+      "</div>"
+    )
   },
   styles: `
 .artifact-code { position: relative; margin: 1rem 0; }

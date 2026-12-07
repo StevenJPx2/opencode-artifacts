@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { expect, test } from "vite-plus/test"
 import { Skill } from "@opencode/plugin"
 import { Schema } from "effect"
 import { artifactsSkill } from "./artifacts.ts"

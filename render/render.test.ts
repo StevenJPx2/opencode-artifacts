@@ -1,9 +1,9 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { renderMarkdown } from "./document.ts"
-import type { Extension } from "./extension.ts"
+import { extensionStyles, remarkExtensions, type Extension } from "./extension.ts"
 import { MAX_IMAGE_BYTES } from "./extensions/image.ts"
 import { MAX_MERMAID_SOURCE_CHARS } from "./extensions/mermaid.ts"
 import { THEME_NAMES, isThemeName, resolveTheme, stylesheet, themeVariables } from "./theme.ts"
@@ -54,7 +54,15 @@ describe("artifact code blocks", () => {
     const html = await renderMarkdown(F + "ts\nconst a = 1 < 2\n" + F)
     expect(html).toContain('<span class="artifact-code-lang">ts</span>')
     expect(html).toContain('class="artifact-copy" hidden')
-    for (const key of ["gruvbox-dark", "gruvbox-light", "catppuccin-light", "rose-pine-dark", "solarized-light", "tokyo-night-dark", "nord-dark"]) {
+    for (const key of [
+      "gruvbox-dark",
+      "gruvbox-light",
+      "catppuccin-light",
+      "rose-pine-dark",
+      "solarized-light",
+      "tokyo-night-dark",
+      "nord-dark",
+    ]) {
       expect(html).toContain("--hls-" + key + ":")
     }
     expect(html).toContain(':root[data-palette="nord"][data-mode="dark"] .highlights span')
@@ -73,24 +81,31 @@ describe("artifact extensions", () => {
     fences: { shout: (source, ctx) => '<p id="' + ctx.nextId("shout") + '" class="shout">' + source.trim().toUpperCase() + "</p>" },
     styles: ".shout { color: var(--a-accent); }",
   }
+  const code = (lang: string | null, value: string) => ({ type: "code", lang, value })
+
+  // The remark plugin runs on the Markdown tree, so it is tested on one directly.
+  async function transform(children: { type: string }[], extensions: Extension[]) {
+    const tree = { type: "root", children }
+    await remarkExtensions(extensions)()(tree)
+    return tree.children
+  }
 
   test("a fence handler receives the raw source, in document order", async () => {
-    const html = await renderMarkdown(F + "shout\na < b & c\n" + F + "\n\n" + F + "shout\nagain\n" + F, {}, [shout])
-    // Astro reserializes the page, escaping < and & in text the hast way.
-    expect(html).toContain('<p id="shout1" class="shout">A &#x3C; B &#x26; C</p>')
-    expect(html).toContain('<p id="shout2" class="shout">AGAIN</p>')
+    const out = await transform([code("shout", "a < b & c"), code("shout", "again")], [shout])
+    expect(out).toEqual([
+      { type: "html", value: '<p id="shout1" class="shout">A < B & C</p>' },
+      { type: "html", value: '<p id="shout2" class="shout">AGAIN</p>' },
+    ])
   })
 
-  test("fences no extension claims stay code blocks", async () => {
-    const html = await renderMarkdown(F + "js\nlet a = 1\n" + F, {}, [shout])
-    expect(html).toContain("let a = 1")
-    expect(html).not.toContain('class="shout"')
+  test("fences no extension claims are left alone, or go to the code handler", async () => {
+    expect(await transform([code("js", "let a = 1")], [shout])).toEqual([code("js", "let a = 1")])
+    const plain: Extension = { name: "plain", code: (source, lang) => "<pre>" + lang + ":" + source + "</pre>" }
+    expect(await transform([code("js", "let a = 1")], [shout, plain])).toEqual([{ type: "html", value: "<pre>js:let a = 1</pre>" }])
   })
 
-  test("renderMarkdown accepts a custom extension list", async () => {
-    const html = await renderMarkdown(F + "shout\nhi\n" + F, {}, [shout])
-    expect(html).toContain('class="shout">HI</p>')
-    expect(html).toContain(".shout { color: var(--a-accent); }")
+  test("only extension styles are collected", () => {
+    expect(extensionStyles([shout, { name: "bare" }])).toEqual([".shout { color: var(--a-accent); }"])
   })
 })
 
@@ -139,7 +154,7 @@ flowchart LR
   })
 
   test("contains invalid syntax in a visible error block", async () => {
-    const html = await renderMarkdown("\`\`\`mermaid\nflowchart LR\n  A -->\n\`\`\`")
+    const html = await renderMarkdown(F + "mermaid\nflowchart LR\n  A -->\n" + F)
     expect(html).toContain("artifact-mermaid-error")
     expect(html).toContain("Parse error")
     expect(html).not.toContain("<svg")
@@ -172,7 +187,7 @@ describe("artifact markdown images", () => {
     const html = await renderMarkdown(`![Sales by region](${path})`)
     expect(html).toContain(`id="image1" class="artifact-image"`)
     expect(html).toContain("data:image/png;base64,")
-    expect(html).toContain("alt=\"Sales by region\"")
+    expect(html).toContain('alt="Sales by region"')
     expect(html).toContain("<figcaption>Sales by region</figcaption>")
     expect(html).not.toContain('class="artifact-image artifact-image-error"')
   })
@@ -254,7 +269,12 @@ describe("artifact charts", () => {
   const spec = (extra: Record<string, unknown> = {}) =>
     JSON.stringify({
       title: "Revenue <by> region",
-      data: { values: [{ region: "North", revenue: 28, year: "2025" }, { region: "South", revenue: 55, year: "2026" }] },
+      data: {
+        values: [
+          { region: "North", revenue: 28, year: "2025" },
+          { region: "South", revenue: 55, year: "2026" },
+        ],
+      },
       mark: "bar",
       encoding: { x: { field: "region", type: "nominal" }, y: { field: "revenue", type: "quantitative" }, color: { field: "year" } },
       ...extra,

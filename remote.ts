@@ -28,9 +28,11 @@ export function remoteUrl(remote: Remote, id: string): string {
 }
 
 async function send(remote: Remote, id: string, init: RequestInit): Promise<void> {
+  const headers = new Headers(init.headers)
+  headers.set("Authorization", `Bearer ${remote.token}`)
   const response = await fetch(remoteUrl(remote, id), {
     ...init,
-    headers: { ...init.headers, Authorization: `Bearer ${remote.token}` },
+    headers,
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`artifact Worker answered ${response.status} ${await response.text()}`.trim())

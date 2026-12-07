@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test"
 import { createHash } from "node:crypto"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -81,13 +81,15 @@ describe("artifact host helpers", () => {
     expect(isValidRecord({ title: "x", html: "y", expiresAt: NaN })).toBe(false)
     expect(isValidRecord({ title: "", html: "y", expiresAt: Date.now() + 1000 })).toBe(false)
     expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000 })).toBe(true)
-    expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, scriptHashes: ["sha256-" + "A".repeat(43) + "="] })).toBe(true)
+    expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, scriptHashes: ["sha256-" + "A".repeat(43) + "="] })).toBe(
+      true,
+    )
     expect(isValidRecord({ title: "x", html: "y", expiresAt: Date.now() + 1000, scriptHashes: ["'unsafe-inline'"] })).toBe(false)
   })
 
   test("renders a titled, themed document", async () => {
     expect(stylesheet()).toContain("#282828")
-    const document = await renderMarkdown("# hi", { title: "<b>& \"x\"</b>" })
+    const document = await renderMarkdown("# hi", { title: '<b>& "x"</b>' })
     expect(document).toMatch(/^<!DOCTYPE html>/i)
     expect(document).toContain("<style>")
     expect(document).toMatch(/<h1[^>]*>hi<\/h1>/)
@@ -215,7 +217,7 @@ describe("artifact host helpers", () => {
       expect(healthResponse.status).toBe(200)
       expect(await healthResponse.json()).toEqual({ service: HEALTH_SERVICE })
     } finally {
-      server.stop()
+      await server.stop()
     }
   })
 
