@@ -23,11 +23,11 @@
 .artifact-grid-bar > .artifact-grid-filter {
   flex: 1 1 16ch;
   max-width: 40ch;
-  min-height: 2.25rem;
 }
 .artifact-grid-filter {
   box-sizing: border-box;
   width: 100%;
+  height: var(--a-control-height);
   font: inherit;
   font-size: 0.85rem;
 }
@@ -75,7 +75,7 @@ th[aria-sort="descending"] .artifact-grid-sort-mark {
 }
 .artifact-grid-filters .artifact-grid-filter {
   min-width: 8ch;
-  padding: 0.2rem 0.4rem;
+  padding: 0 0.6ch;
 }
 .artifact-grid-pager {
   justify-content: flex-end;

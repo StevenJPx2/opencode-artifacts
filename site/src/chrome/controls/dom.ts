@@ -27,3 +27,38 @@ export function searchInput(label: string, placeholder: string, onInput: (value:
   input.addEventListener("input", () => onInput(input.value))
   return input
 }
+
+type Popup = HTMLElement & { open: boolean }
+
+// What every control with a popup shares: the popup lines up with the whole field (not the text box
+// inside it), a click in the text box opens it, and it closes once the field scrolls out of sight,
+// such as when a wide table scrolls sideways.
+export function attachPopup(root: HTMLElement, field: HTMLElement, content: HTMLElement, input: HTMLInputElement[]): void {
+  const popup = root as Popup
+  ;(content as HTMLElement & { anchor: Element }).anchor = field
+  for (const box of input) box.addEventListener("click", () => (popup.open = true))
+  document.addEventListener(
+    "scroll",
+    () => {
+      if (popup.open && !inSight(field)) popup.open = false
+    },
+    { capture: true, passive: true },
+  )
+}
+
+function inSight(element: HTMLElement): boolean {
+  const rect = element.getBoundingClientRect()
+  let [left, top, right, bottom] = [0, 0, innerWidth, innerHeight]
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    const style = getComputedStyle(parent)
+    if (style.overflowX === "visible" && style.overflowY === "visible") continue
+    const box = parent.getBoundingClientRect()
+    ;[left, top, right, bottom] = [
+      Math.max(left, box.left),
+      Math.max(top, box.top),
+      Math.min(right, box.right),
+      Math.min(bottom, box.bottom),
+    ]
+  }
+  return rect.right > left && rect.left < right && rect.bottom > top && rect.top < bottom
+}

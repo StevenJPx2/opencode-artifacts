@@ -1,6 +1,6 @@
 import "@ui-sdk/web/combobox"
 import type { Choice, ChoiceConfig, ChoiceOption } from "./choice.ts"
-import { appendAll, el } from "./dom.ts"
+import { appendAll, attachPopup, el } from "./dom.ts"
 
 // A styled combobox for a long list: type to narrow it, pick with a click or Enter. With multiple,
 // picks show as chips in the field, each with a remove button. The popup shares the dropdown's
@@ -83,6 +83,7 @@ export function createCombobox(config: ChoiceConfig): Choice {
   appendAll(content, el("ui-combobox-empty", "artifact-choice-empty", "no matches"), built.element)
   appendAll(root, field, content)
   if (config.multiple) root.appendChild(chipTemplate())
+  attachPopup(root, field, content, [input])
 
   root.addEventListener("valuechange", (event) => {
     const value = (event as CustomEvent<{ value: string | string[] | null }>).detail.value

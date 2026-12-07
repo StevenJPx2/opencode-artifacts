@@ -1,5 +1,14 @@
 /* The page's own form controls (src/chrome/controls/): dropdowns, comboboxes and date fields.
    Fields share one look with text boxes; popups share one look with the theme menu. */
+/* One height for every field, text boxes included (grid.css), so a row of them lines up. */
+:root {
+  --a-control-height: 2.25rem;
+}
+@media (pointer: coarse) {
+  :root {
+    --a-control-height: 2.75rem;
+  }
+}
 /* Every control sits inline, like the native element it stands for. */
 .artifact-select,
 .artifact-combobox,
@@ -17,7 +26,7 @@
   display: inline-flex;
   align-items: center;
   gap: 1ch;
-  min-height: 2.25rem;
+  min-height: var(--a-control-height);
   max-width: 100%;
   font-size: 0.85rem;
   color: var(--a-fg);
@@ -67,7 +76,7 @@ input.artifact-combobox-input,
 input.artifact-date-input {
   flex: 1 1 8ch;
   min-width: 6ch;
-  min-height: 2rem;
+  height: calc(var(--a-control-height) - 2px);
   padding: 0 0.4ch;
   font-size: inherit;
   color: inherit;
@@ -81,10 +90,11 @@ input.artifact-date-input {
   flex: 1;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.2rem 0;
+  padding: 0;
   min-width: 0;
 }
 .artifact-combobox-chip {
+  height: calc(var(--a-control-height) - 0.6rem);
   display: inline-flex;
   align-items: center;
   gap: 0.5ch;
@@ -100,7 +110,7 @@ input.artifact-date-input {
 .artifact-icon-button {
   font: inherit;
   min-width: 2rem;
-  min-height: 2rem;
+  height: calc(var(--a-control-height) - 2px);
   padding: 0 0.6ch;
   color: var(--a-muted);
   background: transparent;
@@ -370,9 +380,14 @@ input.artifact-number-input {
   .artifact-choice-item {
     min-height: 2.75rem;
   }
-  .artifact-select-trigger,
-  .artifact-combobox-field,
-  .artifact-date-field {
-    min-height: 2.75rem;
-  }
+}
+
+/* A range: from – to in one box. */
+.artifact-date-dash {
+  color: var(--a-muted);
+}
+.artifact-date-range input.artifact-date-input {
+  flex: 1 1 9ch;
+  width: 9ch;
+  min-width: 5ch;
 }

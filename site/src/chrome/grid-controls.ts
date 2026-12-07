@@ -1,5 +1,5 @@
 import { createChoice } from "./controls/choice.ts"
-import { createDateField } from "./controls/date-field.ts"
+import { createDateRange } from "./controls/date-field.ts"
 import { appendAll, button, el, searchInput } from "./controls/dom.ts"
 import type { Grid, GridColumn, RangeFilter } from "./grid-model.ts"
 
@@ -74,10 +74,11 @@ function rangeCell(grid: Grid, column: GridColumn): Control {
     grid.getColumn(column.id)?.setFilterValue(range[0] || range[1] ? [...range] : undefined)
   }
   if (date) {
-    appendAll(
-      fields,
-      createDateField({ label: column.label + " " + low, placeholder: low, onChange: (value) => set(0, value) }),
-      createDateField({ label: column.label + " " + high, placeholder: high, onChange: (value) => set(1, value) }),
+    fields.appendChild(
+      createDateRange({
+        label: column.label,
+        onChange: (picked) => grid.getColumn(column.id)?.setFilterValue(picked[0] || picked[1] ? picked : undefined),
+      }),
     )
   } else {
     appendAll(

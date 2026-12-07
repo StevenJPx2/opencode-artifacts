@@ -43,17 +43,17 @@ addEventListener("load", async () => {
       for (const value of values) { control.querySelector('[value="' + value + '"]').click(); await settle() }
       control.open = false; await settle()
     }
-    const enterDate = async (picker, text) => {
-      const input = picker.querySelector("input")
+    const enterDate = async (input, text) => {
       input.focus(); type(input, text)
       input.dispatchEvent(new doc.defaultView.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); input.blur(); await settle()
     }
     const status = filters[2].querySelector("ui-select, ui-combobox")
     const via = filters[3].querySelector("ui-select, ui-combobox")
-    const [from, to] = filters[0].querySelectorAll("ui-date-picker")
+    const dates = filters[0].querySelectorAll("ui-date-picker")
+    const [from, to] = dates[0].querySelectorAll("input")
     const options = (control) => [...control.querySelectorAll(".artifact-choice-item")].map((item) => item.querySelector(".artifact-choice-text").textContent + " " + item.querySelector(".artifact-choice-count").textContent)
     steps = { grids: doc.querySelectorAll(".artifact-grid").length, plainTables: doc.querySelectorAll(".artifact-table > table").length }
-    steps.controls = { status: status.localName, via: via.localName, dates: [from.localName, to.localName], nativeSelects: grid.querySelectorAll("select").length }
+    steps.controls = { status: status.localName, via: via.localName, dates: [...dates].map((picker) => picker.localName), nativeSelects: grid.querySelectorAll("select").length }
     steps.initial = { count: count(), copies: $(".artifact-grid-copies").textContent, status: options(status), rows: column(0).length, page: $(".artifact-grid-page-number").textContent }
 
     await choose(status, ["Rejected", "Interview"])
@@ -102,11 +102,11 @@ describe("interactive tables", () => {
     expect(steps.error).toBeUndefined()
     expect(steps.grids).toBe(1)
     expect(steps.plainTables).toBe(2)
-    // Three statuses fit a dropdown; twelve sources get a combobox; dates get date pickers.
+    // Three statuses fit a dropdown; twelve sources get a combobox; dates get one from–to picker.
     expect(steps.controls).toEqual({
       status: "ui-select",
       via: "ui-combobox",
-      dates: ["ui-date-picker", "ui-date-picker"],
+      dates: ["ui-date-picker"],
       nativeSelects: 0,
     })
     expect(steps.initial).toEqual({
