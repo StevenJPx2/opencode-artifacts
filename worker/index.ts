@@ -33,8 +33,25 @@ async function authorized(request: Request, token: string): Promise<boolean> {
 }
 
 async function readJson(request: Request): Promise<unknown> {
-  const text = await request.text()
-  if (text.length > MAX_REQUEST_BYTES) return undefined
+  // The plugin gzips uploads (about 4x smaller); the inflated size is capped while reading.
+  const gzipped = request.headers.get("content-encoding")?.toLowerCase() === "gzip"
+  const body = gzipped && request.body ? request.body.pipeThrough(new DecompressionStream("gzip")) : request.body
+  if (!body) return undefined
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let text = ""
+  try {
+    for (let read = await reader.read(); !read.done; read = await reader.read()) {
+      text += decoder.decode(read.value, { stream: true })
+      if (text.length > MAX_REQUEST_BYTES) {
+        await reader.cancel()
+        return undefined
+      }
+    }
+  } catch {
+    return undefined
+  }
+  text += decoder.decode()
   try {
     return JSON.parse(text)
   } catch {

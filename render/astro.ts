@@ -1,6 +1,6 @@
 import { unified } from "@astrojs/markdown-remark"
 import { build } from "astro"
-import { spawn } from "node:child_process"
+import { spawn, type ChildProcess } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -95,45 +95,115 @@ async function buildInWorkDir(work: string, input: PageInput): Promise<BuiltPage
   return { html: inlineScripts(dist, styled, scripts), scripts, problems: located }
 }
 
-function runChild(work: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn("bun", [SELF], { cwd: work, stdio: ["ignore", "ignore", "pipe"] })
-    let stderr = ""
-    child.stderr.on("data", (chunk: Buffer) => {
-      if (stderr.length < 4000) stderr += chunk.toString()
+// One build process stays warm between artifacts (a cold one spends about 0.5 s loading Astro).
+// Jobs run one at a time; each names its work directory, which the child makes its cwd.
+type Job = { work: string; resolve: () => void; reject: (error: Error) => void }
+
+const IDLE_EXIT_MS = 5 * 60_000
+// Replies carry this prefix so stray library output on stdout is ignored.
+const REPLY = "artifact-build:"
+
+class Builder {
+  private child: ChildProcess | undefined
+  private queue: Job[] = []
+  private running: Job | undefined
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private stderr = ""
+  private buffered = ""
+
+  run(work: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.queue.push({ work, resolve, reject })
+      this.next()
     })
-    const timer = setTimeout(() => child.kill("SIGKILL"), BUILD_TIMEOUT_MS)
-    child.on("error", reject)
-    child.on("exit", (code, signal) => {
-      clearTimeout(timer)
-      if (code === 0) return resolve()
-      if (signal === "SIGKILL") return reject(new Error("artifact build took longer than " + BUILD_TIMEOUT_MS / 1000 + "s"))
-      reject(
-        new Error(
-          "artifact build failed: " +
-            (stderr
-              .trim()
-              .split("\n")
-              .find((line) => /error/i.test(line)) ?? stderr.trim()),
-        ),
+  }
+
+  private spawnChild(): ChildProcess {
+    const child = spawn("bun", [SELF], { cwd: tmpdir(), stdio: ["pipe", "pipe", "pipe"] })
+    child.stderr?.on("data", (chunk: Buffer) => {
+      if (this.stderr.length < 4000) this.stderr += chunk.toString()
+    })
+    child.stdout?.on("data", (chunk: Buffer) => {
+      this.buffered += chunk.toString()
+      let newline: number
+      while ((newline = this.buffered.indexOf("\n")) >= 0) {
+        const line = this.buffered.slice(0, newline)
+        this.buffered = this.buffered.slice(newline + 1)
+        if (!line.startsWith(REPLY)) continue
+        const reply = line.slice(REPLY.length)
+        this.finish(reply === "ok" ? undefined : new Error("artifact build failed: " + reply))
+      }
+    })
+    child.on("exit", (_code, signal) => {
+      if (this.child === child) this.child = undefined
+      const detail =
+        this.stderr
+          .trim()
+          .split("\n")
+          .find((line) => /error/i.test(line)) ?? this.stderr.trim()
+      this.finish(
+        signal === "SIGKILL"
+          ? new Error("artifact build took longer than " + BUILD_TIMEOUT_MS / 1000 + "s")
+          : new Error("artifact build process exited: " + (detail || "code " + _code)),
       )
     })
-  })
+    child.unref()
+    ;(child.stdin as unknown as { unref?: () => void })?.unref?.()
+    ;(child.stdout as unknown as { unref?: () => void })?.unref?.()
+    ;(child.stderr as unknown as { unref?: () => void })?.unref?.()
+    return child
+  }
+
+  private next(): void {
+    if (this.running || this.queue.length === 0) return
+    clearTimeout(this.timer)
+    const job = this.queue.shift()!
+    this.running = job
+    this.stderr = ""
+    this.child ??= this.spawnChild()
+    const child = this.child
+    this.timer = setTimeout(() => child.kill("SIGKILL"), BUILD_TIMEOUT_MS)
+    child.stdin?.write(job.work + "\n")
+  }
+
+  private finish(error: Error | undefined): void {
+    const job = this.running
+    if (!job) return
+    this.running = undefined
+    clearTimeout(this.timer)
+    if (error) job.reject(error)
+    else job.resolve()
+    if (this.queue.length > 0) return this.next()
+    this.timer = setTimeout(() => this.child?.kill(), IDLE_EXIT_MS)
+    this.timer.unref?.()
+  }
 }
+
+const builder = new Builder()
 
 export async function buildPage(input: PageInput): Promise<BuiltPage> {
   const work = mkdtempSync(join(tmpdir(), "artifact-build-"))
   try {
     writeFileSync(join(work, "input.json"), JSON.stringify(input))
-    await runChild(work)
+    await builder.run(work)
     return JSON.parse(readFileSync(join(work, "output.json"), "utf8")) as BuiltPage
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
 }
 
+// Child: one work directory per stdin line; answers REPLY + "ok" or REPLY + a one-line error on stdout.
 if (import.meta.main) {
-  const work = process.cwd()
-  const input = JSON.parse(readFileSync(join(work, "input.json"), "utf8")) as PageInput
-  writeFileSync(join(work, "output.json"), JSON.stringify(await buildInWorkDir(work, input)))
+  for await (const line of console) {
+    const work = line.trim()
+    if (!work) continue
+    try {
+      process.chdir(work)
+      const input = JSON.parse(readFileSync(join(work, "input.json"), "utf8")) as PageInput
+      writeFileSync(join(work, "output.json"), JSON.stringify(await buildInWorkDir(work, input)))
+      process.stdout.write(REPLY + "ok\n")
+    } catch (error) {
+      process.stdout.write(REPLY + String(error instanceof Error ? error.message : error).replaceAll("\n", " ") + "\n")
+    }
+  }
 }

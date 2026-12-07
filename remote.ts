@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
+import { gzipSync } from "node:zlib"
 import type { PublishRequest } from "./protocol.ts"
 
 const ARTIFACT_HOST = "at.stjhn.xyz"
@@ -40,7 +41,11 @@ async function send(remote: Remote, id: string, init: RequestInit): Promise<void
 }
 
 export function pushArtifact(remote: Remote, id: string, request: PublishRequest): Promise<void> {
-  return send(remote, id, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) })
+  return send(remote, id, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", "Content-Encoding": "gzip" },
+    body: gzipSync(JSON.stringify(request)),
+  })
 }
 
 export function removeArtifact(remote: Remote, id: string): Promise<void> {
