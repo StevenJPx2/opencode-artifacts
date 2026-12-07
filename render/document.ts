@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { buildPage, scriptHash } from "./astro.ts"
-import { extensionStyles } from "./extension.ts"
+import { extensionStyles, type Problem } from "./extension.ts"
 import { EXTENSIONS } from "./extensions/index.ts"
 import { addLightboxes, LIGHTBOX_STYLES } from "./lightbox.ts"
 import { DEFAULT_THEME, stylesheet, type ThemeName } from "./theme.ts"
@@ -13,7 +13,7 @@ export type ArtifactContent = {
   theme?: ThemeName | undefined
 }
 
-export type RenderedPage = { html: string; scriptHashes: string[] }
+export type RenderedPage = { html: string; scriptHashes: string[]; problems: Problem[] }
 export type ComposedContent = RenderedPage & { markdown: string; theme?: ThemeName | undefined }
 
 // Astro emits bare <table> tags; the wrapper is what scrolls on narrow screens.
@@ -28,7 +28,7 @@ export async function renderPage(markdown: string, presentation: Presentation = 
   const html = wrapTables(addLightboxes(page.html))
   // Post-processing must leave the page's own scripts byte-for-byte intact, or their hashes break.
   for (const script of page.scripts) if (!html.includes(script)) throw new Error("page script changed after the build")
-  return { html, scriptHashes: [...new Set(page.scripts.map(scriptHash))] }
+  return { html, scriptHashes: [...new Set(page.scripts.map(scriptHash))], problems: page.problems }
 }
 
 export async function renderMarkdown(markdown: string, presentation: Presentation = {}): Promise<string> {

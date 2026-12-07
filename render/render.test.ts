@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from "vite-plus/test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { renderMarkdown } from "./document.ts"
-import { extensionStyles, remarkExtensions, type Extension } from "./extension.ts"
+import { renderMarkdown, renderPage } from "./document.ts"
+import { extensionStyles, remarkExtensions, type Extension, type Problem } from "./extension.ts"
 import { MAX_IMAGE_BYTES } from "./extensions/image.ts"
 import { MAX_MERMAID_SOURCE_CHARS } from "./extensions/mermaid.ts"
 import { THEME_NAMES, isThemeName, resolveTheme, stylesheet, themeVariables } from "./theme.ts"
@@ -102,6 +102,47 @@ describe("artifact extensions", () => {
     expect(await transform([code("js", "let a = 1")], [shout])).toEqual([code("js", "let a = 1")])
     const plain: Extension = { name: "plain", code: (source, lang) => "<pre>" + lang + ":" + source + "</pre>" }
     expect(await transform([code("js", "let a = 1")], [shout, plain])).toEqual([{ type: "html", value: "<pre>js:let a = 1</pre>" }])
+  })
+
+  test("problems an extension reports carry the block's line in the Markdown", async () => {
+    const failing: Extension = { name: "failing", fences: { bad: (_source, ctx) => (ctx.report("nope", "bad1"), "<p>error</p>") } }
+    const problems: Problem[] = []
+    const tree = { type: "root", children: [{ ...code("bad", "x"), position: { start: { line: 7 } } }] }
+    await remarkExtensions([failing], problems)()(tree)
+    expect(problems).toEqual([{ line: 7, block: "bad1", message: "nope" }])
+  })
+
+  test("a real build reports every block that rendered as an error box, with its line", async () => {
+    const markdown = [
+      "# Problems", // 1
+      "", // 2
+      F + "mermaid", // 3
+      "flowchart LR", // 4
+      "  A -->", // 5
+      F, // 6
+      "", // 7
+      F + "chart", // 8
+      '{ "data": { "url": "https://example.com/x.csv" }, "mark": "bar" }', // 9
+      F, // 10
+      "", // 11
+      "![missing](" + join(cacheRoot, "missing.png") + ")", // 12
+      "", // 13
+      "![remote](https://example.com/x.png)", // 14
+      "", // 15
+      F + "mermaid\nflowchart LR\n  A --> B\n" + F, // 16: fine
+    ].join("\n")
+    const { problems } = await renderPage(markdown)
+    expect(problems.map(({ line, block }) => [line, block])).toEqual([
+      [3, "mermaid1"],
+      [8, "chart1"],
+      [12, "image1"],
+      [14, undefined],
+    ])
+    expect(problems[0]?.message).toContain("Parse error")
+    expect(problems[1]?.message).toContain("inline data")
+    expect(problems[2]?.message).toContain("could not read image")
+    expect(problems[3]?.message).toContain("remote image https://example.com/x.png is not loaded")
+    expect((await renderPage("# Clean")).problems).toEqual([])
   })
 
   test("only extension styles are collected", () => {

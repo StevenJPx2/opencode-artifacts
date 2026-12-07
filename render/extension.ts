@@ -1,6 +1,12 @@
+// Something in the Markdown that could not render. The page shows it in place; the tool result
+// lists it so the agent can fix the source. line is the block's first line in the Markdown.
+export type Problem = { line: number | undefined; block: string | undefined; message: string }
+
 export type RenderContext = {
   // Returns prefix1, prefix2, … so every element an extension emits has a unique, stable id.
   nextId(prefix: string): string
+  // Records a problem with the block being rendered; block is the id of its error box, if any.
+  report(message: string, block?: string): void
 }
 
 type MarkdownImage = { src: string; alt: string }
@@ -25,17 +31,25 @@ type MdNode = {
   value?: string | undefined
   url?: string | undefined
   alt?: string | null | undefined
+  position?: { start: { line: number } } | undefined
 }
 
-function createContext(): RenderContext {
+type WalkContext = RenderContext & { line: number | undefined }
+
+function createContext(problems: Problem[]): WalkContext {
   const counters = new Map<string, number>()
-  return {
+  const ctx: WalkContext = {
+    line: undefined,
     nextId(prefix) {
       const next = (counters.get(prefix) ?? 0) + 1
       counters.set(prefix, next)
       return prefix + next
     },
+    report(message, block) {
+      problems.push({ line: ctx.line, block, message })
+    },
   }
+  return ctx
 }
 
 async function renderNode(node: MdNode, extensions: readonly Extension[], ctx: RenderContext): Promise<string | undefined> {
@@ -59,10 +73,11 @@ function replaceWithHtml(node: MdNode, html: string): void {
   Object.assign(node, { type: "html", value: html })
 }
 
-async function visit(node: MdNode, extensions: readonly Extension[], ctx: RenderContext): Promise<void> {
+async function visit(node: MdNode, extensions: readonly Extension[], ctx: WalkContext): Promise<void> {
   // A paragraph holding only one image becomes the figure itself, not a figure inside a <p>.
   const only = node.type === "paragraph" && node.children?.length === 1 ? node.children[0] : undefined
   const target = only?.type === "image" ? only : node
+  ctx.line = target.position?.start.line
   const html = await renderNode(target, extensions, ctx)
   if (html !== undefined) return replaceWithHtml(node, html)
   if (target !== node) return
@@ -70,9 +85,9 @@ async function visit(node: MdNode, extensions: readonly Extension[], ctx: Render
 }
 
 // A remark plugin: walks the Markdown tree in document order and swaps claimed fences and images
-// for the HTML their extension returns.
-export function remarkExtensions(extensions: readonly Extension[]) {
-  return () => (tree: MdNode) => visit(tree, extensions, createContext())
+// for the HTML their extension returns. Problems the extensions report are appended to problems.
+export function remarkExtensions(extensions: readonly Extension[], problems: Problem[] = []) {
+  return () => (tree: MdNode) => visit(tree, extensions, createContext(problems))
 }
 
 export function extensionStyles(extensions: readonly Extension[]): string[] {

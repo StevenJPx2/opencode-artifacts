@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { extname } from "node:path"
 import { escapeHtml } from "../escape.ts"
-import type { Extension } from "../extension.ts"
+import type { Extension, RenderContext } from "../extension.ts"
 
 export const MAX_IMAGE_BYTES = 100_000
 
@@ -23,7 +23,8 @@ function hasImageSignature(mime: string, bytes: Buffer): boolean {
   return bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "WEBP"
 }
 
-function errorBlock(id: string, message: string): string {
+function errorBlock(ctx: RenderContext, id: string, message: string): string {
+  ctx.report(message, id)
   return `<figure id="${escapeHtml(id)}" class="artifact-image artifact-image-error artifact-error" role="alert">Image could not be embedded: ${escapeHtml(message)}</figure>`
 }
 
@@ -40,29 +41,35 @@ function decodePath(src: string): string {
 }
 
 // Embeds a local image file as a data URI figure; remote URLs are left to the page.
-function embedLocalImage(alt: string, src: string, id: string): string {
+function embedLocalImage(alt: string, src: string, ctx: RenderContext): string {
+  const id = ctx.nextId("image")
   const path = decodePath(src)
   const extension = extname(path).toLowerCase()
   const mime = IMAGE_MIME[extension]
-  if (!mime) return errorBlock(id, `unsupported image type "${extension || "none"}"`)
+  if (!mime) return errorBlock(ctx, id, `unsupported image type "${extension || "none"}"`)
 
   try {
     const bytes = readFileSync(path)
     if (bytes.length > MAX_IMAGE_BYTES) {
-      return errorBlock(id, `image is ${bytes.length} bytes, over the ${MAX_IMAGE_BYTES} byte limit; use a smaller file`)
+      return errorBlock(ctx, id, `image is ${bytes.length} bytes, over the ${MAX_IMAGE_BYTES} byte limit; use a smaller file`)
     }
-    if (!hasImageSignature(mime, bytes)) return errorBlock(id, "image content does not match its file type")
+    if (!hasImageSignature(mime, bytes)) return errorBlock(ctx, id, "image content does not match its file type")
 
     const caption = escapeHtml(alt)
     return `<figure id="${escapeHtml(id)}" class="artifact-image"><img src="data:${mime};base64,${bytes.toString("base64")}" alt="${caption}" /><figcaption>${caption}</figcaption></figure>`
   } catch (error) {
-    return errorBlock(id, `could not read image: ${error instanceof Error ? error.message : String(error)}`)
+    return errorBlock(ctx, id, `could not read image: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
 
 export const localImages: Extension = {
   name: "local-images",
-  image: ({ src, alt }, ctx) => (isRemote(src) ? undefined : embedLocalImage(alt, src, ctx.nextId("image"))),
+  image: ({ src, alt }, ctx) => {
+    if (!isRemote(src)) return embedLocalImage(alt, src, ctx)
+    // Pages only load embedded images, so the reader sees a broken image; tell the agent.
+    ctx.report("remote image " + src + " is not loaded; embed a local file instead")
+    return undefined
+  },
   styles: `
 .artifact-image { margin: 1.25rem 0; text-align: center; }
 .artifact-image img { display: block; margin: 0 auto; }

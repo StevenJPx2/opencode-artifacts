@@ -19,7 +19,9 @@ import {
   writeRecord,
 } from "./store.ts"
 import { replaceFirst } from "./tools/edit.ts"
+import { publishTool } from "./tools/publish.ts"
 
+const F = String.fromCharCode(96).repeat(3)
 const cacheRoot = mkdtempSync(join(tmpdir(), "opencode-artifacts-test-"))
 process.env.XDG_CACHE_HOME = cacheRoot
 
@@ -139,6 +141,23 @@ describe("artifact host helpers", () => {
     expect(scripts.map(hashOf).filter((hash) => scriptHashes.includes(hash))).toHaveLength(scriptHashes.length)
     expect(scriptHashes.length).toBe(2)
     expect(scriptHashes).not.toContain(hashOf("alert(1)"))
+  })
+
+  test("artifact_publish lists the blocks that failed to render in its result", async () => {
+    const server = startServer(0)
+    process.env.OPENCODE_ARTIFACT_PORT = String(server.port)
+    process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL = "http://127.0.0.1:" + server.port
+    try {
+      const raw = await publishTool.execute({ title: "Problems", markdown: "# Title\n\n" + F + "chart\n{ oops }\n" + F })
+      const result = JSON.parse(raw.content) as { localUrl: string; problems: { line: number; block: string; message: string }[] }
+      expect(result.problems).toEqual([{ line: 3, block: "chart1", message: expect.stringContaining("JSON") }])
+      // The page still published, with the error box in place.
+      expect(await (await fetch(result.localUrl)).text()).toContain('id="chart1"')
+    } finally {
+      delete process.env.OPENCODE_ARTIFACT_PORT
+      delete process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL
+      await server.stop()
+    }
   })
 
   test("builds required security headers with quoted CSP", async () => {

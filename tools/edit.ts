@@ -74,6 +74,6 @@ export const editTool = {
       expiresAt,
     }
     writeRecord(id, record)
-    return { content: await artifactResult(id, record) }
+    return { content: await artifactResult(id, record, next.problems) }
   },
 } as const

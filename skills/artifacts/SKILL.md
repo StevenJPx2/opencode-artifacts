@@ -80,4 +80,12 @@ family has it (`tokyo-night` and `nord` are dark only).
 ## Errors
 
 A diagram, chart or image that cannot render becomes a visible error block in the page instead of
-failing the publish. Check the page, then fix the source with `artifact_edit` and a `patch`.
+failing the publish. The tool result lists each one in `problems`:
+
+```json
+"problems": [{ "line": 12, "block": "chart1", "message": "JSON Parse error: Expected '}'" }]
+```
+
+`line` is the block's first line in your Markdown and `block` is the error box's id (absent for a
+remote image, which is left as a broken image). When `problems` is not empty, fix the source with
+`artifact_edit` and a `patch`, and check that the edit's result comes back with `problems: []`.

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url"
 import { THEME_NAMES } from "./render/theme.ts"
 import { pushArtifact, remoteConfig, remoteUrl } from "./remote.ts"
 import { HEALTH_SERVICE, LOCAL_ARTIFACT_PATH, configuredPort, localArtifactUrl, publicArtifactUrl } from "./server.ts"
+import type { Problem } from "./render/extension.ts"
 import type { ArtifactRecord } from "./store.ts"
 
 const hostPath = fileURLToPath(new URL("./host.ts", import.meta.url))
@@ -84,7 +85,8 @@ async function publishPublicly(id: string, record: ArtifactRecord): Promise<Publ
   return { warning: "Public tunnel not reachable (token file missing or tunnel down); artifact is available via localUrl only." }
 }
 
-export async function artifactResult(id: string, record: ArtifactRecord): Promise<string> {
+// problems lists blocks that rendered as error boxes; the page still published.
+export async function artifactResult(id: string, record: ArtifactRecord, problems: readonly Problem[]): Promise<string> {
   await ensureHost()
 
   const localBaseUrl = process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL?.replace(/\/+$/, "")
@@ -95,6 +97,7 @@ export async function artifactResult(id: string, record: ArtifactRecord): Promis
     ...(published && "url" in published ? { url: published.url, publishedVia: published.via } : {}),
     localUrl,
     expiresAt: record.expiresAt,
+    problems,
     tunnelConfigured: published !== undefined && "url" in published,
     ...(published && "warning" in published ? { warning: published.warning } : {}),
   })

@@ -1,11 +1,12 @@
 import { render as renderDiagram, RenderError } from "ondine/compiler"
 import { escapeHtml } from "../escape.ts"
-import type { Extension } from "../extension.ts"
+import type { Extension, RenderContext } from "../extension.ts"
 
 export const MAX_MERMAID_SOURCE_CHARS = 10_000
 const MAX_MERMAID_SVG_CHARS = 400_000
 
-function errorBlock(id: string, message: string): string {
+function errorBlock(ctx: RenderContext, id: string, message: string): string {
+  ctx.report(message, id)
   return `<figure id="${escapeHtml(id)}" class="artifact-mermaid artifact-mermaid-error artifact-error" role="alert">Mermaid diagram could not be rendered: ${escapeHtml(message)}</figure>`
 }
 
@@ -17,24 +18,25 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-function renderMermaid(source: string, id: string): string {
+function renderMermaid(source: string, ctx: RenderContext): string {
+  const id = ctx.nextId("mermaid")
   const trimmed = source.trim()
-  if (trimmed.length === 0) return errorBlock(id, "empty diagram")
+  if (trimmed.length === 0) return errorBlock(ctx, id, "empty diagram")
   if (trimmed.length > MAX_MERMAID_SOURCE_CHARS) {
-    return errorBlock(id, `source exceeds ${MAX_MERMAID_SOURCE_CHARS} characters`)
+    return errorBlock(ctx, id, `source exceeds ${MAX_MERMAID_SOURCE_CHARS} characters`)
   }
   try {
     const { svg } = renderDiagram(trimmed, { idPrefix: id, limit: MAX_MERMAID_SOURCE_CHARS, outputLimit: MAX_MERMAID_SVG_CHARS })
-    if (svg.length > MAX_MERMAID_SVG_CHARS) return errorBlock(id, "rendered SVG is too large")
+    if (svg.length > MAX_MERMAID_SVG_CHARS) return errorBlock(ctx, id, "rendered SVG is too large")
     return `<figure id="${escapeHtml(id)}" class="artifact-mermaid" data-diagram="${escapeHtml(id)}" data-zoom>${svg}</figure>`
   } catch (error) {
-    return errorBlock(id, describeError(error))
+    return errorBlock(ctx, id, describeError(error))
   }
 }
 
 export const mermaid: Extension = {
   name: "mermaid",
-  fences: { mermaid: (source, ctx) => renderMermaid(source, ctx.nextId("mermaid")) },
+  fences: { mermaid: (source, ctx) => renderMermaid(source, ctx) },
   styles: `
 .artifact-mermaid { margin: 1.25rem 0; text-align: center; }
 .ondine {

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { remarkExtensions } from "./extension.ts"
+import { remarkExtensions, type Problem } from "./extension.ts"
 import { EXTENSIONS } from "./extensions/index.ts"
 
 const SITE_ROOT = fileURLToPath(new URL("../site", import.meta.url))
@@ -16,7 +16,7 @@ const BUILD_TIMEOUT_MS = 60_000
 
 export type PageInput = { markdown: string; title: string; css: string; theme: string }
 // scripts are the exact texts of the page's own inline scripts, for CSP hashes.
-export type BuiltPage = { html: string; scripts: string[] }
+export type BuiltPage = { html: string; scripts: string[]; problems: Problem[] }
 
 // JSON strings are valid YAML scalars, so frontmatter values need no YAML escaping.
 function page(input: PageInput): string {
@@ -70,9 +70,11 @@ function inlineStyles(dist: string, html: string): string {
 // Runs inside the child process, whose cwd is the work directory: Astro puts its build state
 // (.astro/) under the cwd, so this keeps it out of the user's project and apart from other builds.
 async function buildInWorkDir(work: string, input: PageInput): Promise<BuiltPage> {
+  const problems: Problem[] = []
   const srcDir = join(work, "src")
   mkdirSync(join(srcDir, "pages"), { recursive: true })
-  writeFileSync(join(srcDir, "pages", "index.md"), page(input))
+  const source = page(input)
+  writeFileSync(join(srcDir, "pages", "index.md"), source)
   await build({
     root: SITE_ROOT,
     srcDir,
@@ -82,12 +84,15 @@ async function buildInWorkDir(work: string, input: PageInput): Promise<BuiltPage
     build: { inlineStylesheets: "always" },
     // One page, one script: keep lazily loaded modules in the same bundle so it can be inlined.
     vite: { build: { rolldownOptions: { output: { codeSplitting: false } } } },
-    markdown: { syntaxHighlight: false, processor: unified({ remarkPlugins: [remarkExtensions(EXTENSIONS)] }) },
+    markdown: { syntaxHighlight: false, processor: unified({ remarkPlugins: [remarkExtensions(EXTENSIONS, problems)] }) },
   })
   const dist = join(work, "dist")
   const styled = inlineStyles(dist, readFileSync(join(dist, "index.html"), "utf8"))
   const scripts = headScripts(styled)
-  return { html: inlineScripts(dist, styled, scripts), scripts }
+  // Lines count from the agent's Markdown, not the generated page with its frontmatter in front.
+  const offset = source.split("\n").length - input.markdown.split("\n").length
+  const located = problems.map((problem) => ({ ...problem, line: problem.line === undefined ? undefined : problem.line - offset }))
+  return { html: inlineScripts(dist, styled, scripts), scripts, problems: located }
 }
 
 function runChild(work: string): Promise<void> {

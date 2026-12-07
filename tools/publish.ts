@@ -7,7 +7,7 @@ type PublishArgs = ArtifactContent & { title: string; ttlMinutes?: number }
 export const publishTool = {
   name: "artifact_publish",
   description:
-    "Publish a Markdown artifact (a markdown string or a .md file) as a styled web page. Markdown supports mermaid diagrams and chart blocks (Vega-Lite JSON with inline data.values). theme picks the starting palette. Load the artifacts skill for the full authoring guide.",
+    "Publish a Markdown artifact (a markdown string or a .md file) as a styled web page. Markdown supports mermaid diagrams and chart blocks (Vega-Lite JSON with inline data.values). theme picks the starting palette. The result's problems lists blocks that failed to render (line, block, message); fix them with artifact_edit. Load the artifacts skill for the full authoring guide.",
   input: {
     type: "object",
     properties: {
@@ -34,6 +34,6 @@ export const publishTool = {
       expiresAt,
     }
     writeRecord(id, record)
-    return { content: await artifactResult(id, record) }
+    return { content: await artifactResult(id, record, composed.problems) }
   },
 } as const

@@ -1,7 +1,7 @@
 import { loader as vegaLoader, parse, View } from "vega"
 import { compile, type TopLevelSpec } from "vega-lite"
 import { escapeHtml } from "../escape.ts"
-import type { Extension } from "../extension.ts"
+import type { Extension, RenderContext } from "../extension.ts"
 import { roleVariable, SERIES_ROLES, type Palette } from "../theme.ts"
 
 const MAX_CHART_SOURCE_CHARS = 50_000
@@ -84,7 +84,8 @@ function themeSvg(svg: string): string {
   })
 }
 
-function errorBlock(id: string, message: string): string {
+function errorBlock(ctx: RenderContext, id: string, message: string): string {
+  ctx.report(message, id)
   return `<figure id="${escapeHtml(id)}" class="artifact-chart artifact-chart-error artifact-error" role="alert">Chart could not be rendered: ${escapeHtml(message)}</figure>`
 }
 
@@ -111,10 +112,11 @@ function parseSpec(source: string): Record<string, unknown> {
   return spec as Record<string, unknown>
 }
 
-async function renderChart(source: string, id: string): Promise<string> {
+async function renderChart(source: string, ctx: RenderContext): Promise<string> {
+  const id = ctx.nextId("chart")
   const trimmed = source.trim()
-  if (trimmed.length === 0) return errorBlock(id, "empty chart")
-  if (trimmed.length > MAX_CHART_SOURCE_CHARS) return errorBlock(id, `source exceeds ${MAX_CHART_SOURCE_CHARS} characters`)
+  if (trimmed.length === 0) return errorBlock(ctx, id, "empty chart")
+  if (trimmed.length > MAX_CHART_SOURCE_CHARS) return errorBlock(ctx, id, `source exceeds ${MAX_CHART_SOURCE_CHARS} characters`)
 
   try {
     // The title moves into the box's caption instead of being drawn inside the SVG.
@@ -125,18 +127,18 @@ async function renderChart(source: string, id: string): Promise<string> {
     const view = new View(parse(vegaSpec), { renderer: "none", loader: offlineLoader() })
     const svg = themeSvg(await view.toSVG())
     view.finalize()
-    if (svg.length > MAX_CHART_SVG_CHARS) return errorBlock(id, "rendered SVG is too large")
+    if (svg.length > MAX_CHART_SVG_CHARS) return errorBlock(ctx, id, "rendered SVG is too large")
 
     const label = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ""
     return `<figure id="${escapeHtml(id)}" class="artifact-chart" data-zoom>${label}${svg}</figure>`
   } catch (error) {
-    return errorBlock(id, error instanceof Error ? error.message : String(error))
+    return errorBlock(ctx, id, error instanceof Error ? error.message : String(error))
   }
 }
 
 export const charts: Extension = {
   name: "charts",
-  fences: { chart: (source, ctx) => renderChart(source, ctx.nextId("chart")) },
+  fences: { chart: (source, ctx) => renderChart(source, ctx) },
   // A WebTUI-style box: square border, title set into the top edge.
   styles: `
 .artifact-chart { position: relative; margin: 1.75rem 0 1.25rem; padding: 1rem 0.5rem 0.5rem; border: 1px solid var(--a-border-strong); text-align: center; overflow: visible; }
