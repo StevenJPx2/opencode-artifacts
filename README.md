@@ -48,6 +48,10 @@ in a row never drop one. New ids are 8 hex characters; publishing does not check
 Pages run only the head script (allowed by hash) and the bundled chrome from `/_astro`, and make no
 network requests.
 
+The home page (`/`) lists every active page, newest first, with a delete button, once the write
+token (`~/.config/opencode/artifacts/worker-token`) is entered; it stays in that browser's storage.
+The list comes from `GET /api/artifacts` with the token. Without it the page shows only the sign-in.
+
 ## Layout
 
 | Path | Responsibility |

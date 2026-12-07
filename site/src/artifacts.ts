@@ -15,6 +15,9 @@ export type ArtifactKV = {
   getWithMetadata<M>(key: string): Promise<{ value: string | null; metadata: M | null }>
   put(key: string, value: string, options: { expiration: number; metadata: Meta }): Promise<void>
   delete(key: string): Promise<void>
+  list<M>(options: {
+    cursor?: string
+  }): Promise<{ keys: { name: string; expiration?: number; metadata?: M }[]; list_complete: boolean; cursor?: string }>
 }
 
 // Every deploy gets a new id; a page rendered by an older deploy is rendered again when viewed,
@@ -24,7 +27,9 @@ const RENDER_VERSION = __RENDER_VERSION__
 
 // v2 entries hold this record as JSON. Older entries hold finished HTML, with the hashes of the
 // inline scripts it may run in metadata; they are served as they are until they expire.
-type Meta = { v: 2 } | { scriptHashes: string[] }
+// v2 metadata also carries what the home page lists, so listing needs no reads (absent on entries
+// stored before the home page existed).
+type Meta = { v: 2; title?: string; published?: number | undefined; updated?: number | undefined } | { scriptHashes: string[] }
 
 type StoredArtifact = {
   renderVersion: string
@@ -102,7 +107,10 @@ function datesFor(request: PublishRequest, now: number): ArtifactDates {
 
 async function store(kv: ArtifactKV, id: string, artifact: StoredArtifact, now: number): Promise<void> {
   const expiration = Math.max(Math.ceil(artifact.expiresAt / 1000), Math.floor(now / 1000) + MIN_EXPIRATION_SECONDS)
-  await kv.put(id, JSON.stringify(artifact), { expiration, metadata: { v: 2 } })
+  await kv.put(id, JSON.stringify(artifact), {
+    expiration,
+    metadata: { v: 2, title: artifact.title, published: artifact.dates?.published, updated: artifact.dates?.updated },
+  })
 }
 
 async function load(kv: ArtifactKV, id: string): Promise<View | undefined> {
@@ -161,4 +169,47 @@ export async function handleWrite(
   // KV writes go to its central stores (~0.4 s); the reply does not wait for them.
   later(store(kv, id, artifact, now))
   return json({ problems: artifact.problems } satisfies PublishResponse)
+}
+
+type ListedArtifact = {
+  id: string
+  title: string
+  published?: number | undefined
+  updated?: number | undefined
+  expiresAt?: number | undefined
+}
+
+// The title of a page stored as finished HTML.
+function legacyTitle(html: string): string {
+  return /<title>([^<]*)<\/title>/.exec(html)?.[1]?.trim() ?? ""
+}
+
+async function describe(kv: ArtifactKV, name: string, metadata: Meta | undefined): Promise<Omit<ListedArtifact, "id" | "expiresAt">> {
+  if (metadata && "v" in metadata && metadata.title !== undefined)
+    return { title: metadata.title, published: metadata.published, updated: metadata.updated }
+  const view = await load(kv, name)
+  if (view?.kind === "page")
+    return { title: view.artifact.title, published: view.artifact.dates?.published, updated: view.artifact.dates?.updated }
+  return { title: view ? legacyTitle(view.html) : "" }
+}
+
+// GET /api/artifacts: every page that has not expired, newest first, for the owner's home page.
+export async function handleList(kv: ArtifactKV, token: string, request: Request): Promise<Response> {
+  if (!(await authorized(request, token))) return new Response("Unauthorized", { status: 401 })
+  const listed: ListedArtifact[] = []
+  let cursor: string | undefined
+  do {
+    const page = await kv.list<Meta>(cursor === undefined ? {} : { cursor })
+    const described = await Promise.all(
+      page.keys.map(async (key) => ({
+        id: key.name,
+        ...(await describe(kv, key.name, key.metadata)),
+        expiresAt: key.expiration === undefined ? undefined : key.expiration * 1000,
+      })),
+    )
+    listed.push(...described)
+    cursor = page.list_complete ? undefined : page.cursor
+  } while (cursor !== undefined)
+  listed.sort((a, b) => (b.updated ?? b.published ?? 0) - (a.updated ?? a.published ?? 0))
+  return json(listed)
 }

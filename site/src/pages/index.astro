@@ -1,0 +1,48 @@
+---
+import TopBar from "../components/TopBar.astro"
+import { HEAD_SCRIPT } from "../head-script.ts"
+import { FAMILY_NAMES, resolveTheme } from "../render/theme.ts"
+import { homeHeaders } from "../security.ts"
+import "../styles/palettes.css"
+import "../styles/base.css"
+import "../styles/controls.css"
+import "../styles/home.css"
+
+for (const [name, value] of await homeHeaders()) Astro.response.headers.set(name, value)
+const { family, mode } = resolveTheme(undefined)
+---
+<!doctype html>
+<html lang="en" data-palette={family} data-mode={mode} data-palettes={FAMILY_NAMES.join(" ")}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Artifacts</title>
+<script is:inline set:html={HEAD_SCRIPT}></script>
+</head>
+<body>
+<TopBar title="Artifacts" family={family} mode={mode} dates={undefined} />
+<main class="artifact artifact-home">
+  <h1>Artifacts</h1>
+  <form class="artifact-home-sign-in" hidden>
+    <p>Enter the write token to see your pages. It stays in this browser.</p>
+    <div class="artifact-home-row">
+      <input type="password" name="token" autocomplete="current-password" aria-label="Write token" placeholder="write token" required>
+      <button type="submit" class="artifact-home-button">sign in</button>
+    </div>
+    <p class="artifact-home-error" role="alert"></p>
+  </form>
+  <section class="artifact-home-list" hidden>
+    <div class="artifact-home-row artifact-home-bar">
+      <span class="artifact-home-count" aria-live="polite"></span>
+      <button type="button" class="artifact-home-button artifact-home-sign-out">sign out</button>
+    </div>
+    <ul class="artifact-home-pages"></ul>
+  </section>
+</main>
+<script>
+  import "../chrome/theme-picker.ts"
+  import "../home/index.ts"
+</script>
+</body>
+</html>

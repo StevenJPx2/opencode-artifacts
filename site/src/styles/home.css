@@ -1,0 +1,72 @@
+/* The owner's home page (src/pages/index.astro): a sign-in, then the list of pages. */
+.artifact-home-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.artifact-home-row input {
+  flex: 1 1 20ch;
+  box-sizing: border-box;
+  height: var(--a-control-height);
+}
+.artifact-home-button {
+  height: var(--a-control-height);
+  padding: 0 1.25ch;
+  font-size: 0.85rem;
+  color: var(--a-fg);
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+  cursor: pointer;
+}
+.artifact-home-button:hover:not(:disabled) {
+  color: var(--a-fg-strong);
+  border-color: var(--a-accent);
+}
+.artifact-home-error {
+  color: var(--a-danger);
+}
+.artifact-home-error:empty {
+  display: none;
+}
+.artifact-home-bar {
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.artifact-home-count {
+  color: var(--a-muted);
+  font-size: 0.85rem;
+}
+ul.artifact-home-pages {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--a-border);
+}
+li.artifact-home-page {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--a-border);
+}
+.artifact-home-text {
+  flex: 1;
+  min-width: 0;
+}
+.artifact-home-title {
+  overflow-wrap: anywhere;
+}
+.artifact-home-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5ch;
+  margin-top: 0.2rem;
+  color: var(--a-muted);
+  font-size: 0.8rem;
+}
+.artifact-home-delete[data-armed] {
+  color: var(--a-bg);
+  background: var(--a-danger);
+  border-color: var(--a-danger);
+}
