@@ -14,7 +14,7 @@ const LAYOUT = join(SITE_ROOT, "src", "layouts", "Artifact.astro")
 const SELF = fileURLToPath(import.meta.url)
 const BUILD_TIMEOUT_MS = 60_000
 
-export type PageInput = { markdown: string; title: string; css: string; theme: string }
+export type PageInput = { markdown: string; title: string; theme: string }
 // scripts are the exact texts of the page's own inline scripts, for CSP hashes.
 export type BuiltPage = { html: string; scripts: string[]; problems: Problem[] }
 
@@ -24,7 +24,6 @@ function page(input: PageInput): string {
     "layout: " + JSON.stringify(LAYOUT),
     "title: " + JSON.stringify(input.title),
     "theme: " + JSON.stringify(input.theme),
-    "css: " + JSON.stringify(input.css),
   ].join("\n")
   return "---\n" + frontmatter + "\n---\n" + input.markdown
 }

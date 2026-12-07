@@ -68,7 +68,8 @@ xychart-beta
 
 `![caption](/absolute/path/to/image.png)` embeds a local image (PNG, JPEG, GIF or WebP, up to
 100 KB) with its alt text as the caption. Remote image URLs are not loaded: they become a notice
-and a problem. Inline HTML such as `<kbd>`, `<sup>` or `<details>` works; `<script>`, `<iframe>`,
+and a problem. Inline HTML such as `<kbd>`, `<sup>`, `<details>` and form controls (`<input>`, `<select>`,
+`<textarea>`, for mock-ups; they submit nowhere) works; `<script>`, `<iframe>`,
 `<embed>` and `<object>` are removed and reported.
 
 ## Themes

@@ -1,0 +1,70 @@
+.artifact-zoom {
+  position: relative;
+}
+.artifact-zoom-anchor {
+  display: block;
+  height: 0;
+}
+.artifact-zoom-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: zoom-in;
+}
+.artifact-zoom-close {
+  display: none;
+}
+html:not([data-zoom-script]) .artifact-zoom:target,
+.artifact-zoom.is-open {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  margin: 0;
+  padding: 3rem 1rem 1rem;
+  background: var(--a-bg);
+  border: 0;
+  overflow: auto;
+  text-align: center;
+}
+html:not([data-zoom-script]) .artifact-zoom:target > .artifact-zoom-open,
+.artifact-zoom.is-open > .artifact-zoom-open {
+  display: none;
+}
+html:not([data-zoom-script]) .artifact-zoom:target > .artifact-zoom-close,
+.artifact-zoom.is-open > .artifact-zoom-close {
+  display: block;
+  position: fixed;
+  top: 0.5rem;
+  right: 0.75rem;
+  z-index: 2;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--a-border-strong);
+  background: var(--a-surface);
+  color: var(--a-fg-strong);
+  text-decoration: none;
+}
+html:not([data-zoom-script]) .artifact-zoom:target > figcaption,
+.artifact-zoom.is-open > figcaption {
+  position: fixed;
+  top: 0.75rem;
+  left: 1rem;
+  background: none;
+}
+/* !important beats the inline max-width Ondine puts on its SVGs. */
+html:not([data-zoom-script]) .artifact-zoom:target > svg,
+.artifact-zoom.is-open > svg {
+  width: 100%;
+  max-width: none !important;
+  height: auto;
+  max-height: calc(100vh - 4rem);
+  margin: 0 auto;
+}
+/* On phones, show the diagram at its own size and pan instead of shrinking it further. */
+@media (max-width: 40rem) {
+  html:not([data-zoom-script]) .artifact-zoom:target > svg,
+  .artifact-zoom.is-open > svg {
+    width: auto;
+    min-width: 100%;
+    max-height: none;
+  }
+}

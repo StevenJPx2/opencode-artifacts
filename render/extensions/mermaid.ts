@@ -37,17 +37,4 @@ function renderMermaid(source: string, ctx: RenderContext): string {
 export const mermaid: Extension = {
   name: "mermaid",
   fences: { mermaid: (source, ctx) => renderMermaid(source, ctx) },
-  styles: `
-.artifact-mermaid { margin: 1.25rem 0; text-align: center; }
-.ondine {
-  --ondine-bg: var(--a-bg);
-  --ondine-fg: var(--a-fg);
-  --ondine-line: var(--a-line);
-  --ondine-border: var(--a-muted);
-  --ondine-muted: var(--a-muted);
-  --ondine-surface: var(--a-surface);
-  --ondine-accent: var(--a-accent);
-  --ondine-font: 'JetBrains Mono', Menlo, Monaco, monospace;
-}
-`,
 }

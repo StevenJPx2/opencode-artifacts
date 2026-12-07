@@ -1,0 +1,194 @@
+/* Each palette scheme as --a-* variables by role, so other styles never name a concrete colour.
+   Every palette ships in every page; data-palette and data-mode on <html> pick one, and the theme
+   menu swatches set them on themselves to show palettes that are not in use. */
+[data-palette="gruvbox"][data-mode="dark"] {
+  color-scheme: dark;
+  --a-bg: #282828;
+  --a-surface: #3c3836;
+  --a-border: #504945;
+  --a-border-strong: #665c54;
+  --a-fg: #ebdbb2;
+  --a-fg-strong: #fbf1c7;
+  --a-muted: #a89984;
+  --a-heading: #b8bb26;
+  --a-link: #83a598;
+  --a-link-hover: #8ec07c;
+  --a-code: #fe8019;
+  --a-accent: #b8bb26;
+  --a-line: #83a598;
+  --a-danger: #fb4934;
+}
+[data-palette="gruvbox"][data-mode="light"] {
+  color-scheme: light;
+  --a-bg: #fbf1c7;
+  --a-surface: #ebdbb2;
+  --a-border: #d5c4a1;
+  --a-border-strong: #bdae93;
+  --a-fg: #3c3836;
+  --a-fg-strong: #282828;
+  --a-muted: #7c6f64;
+  --a-heading: #79740e;
+  --a-link: #076678;
+  --a-link-hover: #427b58;
+  --a-code: #af3a03;
+  --a-accent: #79740e;
+  --a-line: #076678;
+  --a-danger: #9d0006;
+}
+[data-palette="gruvbox"][data-mode="auto"] {
+  color-scheme: light dark;
+  --a-bg: #282828;
+  --a-surface: #3c3836;
+  --a-border: #504945;
+  --a-border-strong: #665c54;
+  --a-fg: #ebdbb2;
+  --a-fg-strong: #fbf1c7;
+  --a-muted: #a89984;
+  --a-heading: #b8bb26;
+  --a-link: #83a598;
+  --a-link-hover: #8ec07c;
+  --a-code: #fe8019;
+  --a-accent: #b8bb26;
+  --a-line: #83a598;
+  --a-danger: #fb4934;
+}
+@media (prefers-color-scheme: light) {
+  [data-palette="gruvbox"][data-mode="auto"] {
+    color-scheme: light;
+    --a-bg: #fbf1c7;
+    --a-surface: #ebdbb2;
+    --a-border: #d5c4a1;
+    --a-border-strong: #bdae93;
+    --a-fg: #3c3836;
+    --a-fg-strong: #282828;
+    --a-muted: #7c6f64;
+    --a-heading: #79740e;
+    --a-link: #076678;
+    --a-link-hover: #427b58;
+    --a-code: #af3a03;
+    --a-accent: #79740e;
+    --a-line: #076678;
+    --a-danger: #9d0006;
+  }
+}
+[data-palette="catppuccin"][data-mode="dark"] {
+  color-scheme: dark;
+  --a-bg: #1e1e2e;
+  --a-surface: #313244;
+  --a-border: #45475a;
+  --a-border-strong: #585b70;
+  --a-fg: #cdd6f4;
+  --a-fg-strong: #ffffff;
+  --a-muted: #a6adc8;
+  --a-heading: #cba6f7;
+  --a-link: #89b4fa;
+  --a-link-hover: #74c7ec;
+  --a-code: #fab387;
+  --a-accent: #a6e3a1;
+  --a-line: #89b4fa;
+  --a-danger: #f38ba8;
+}
+[data-palette="catppuccin"][data-mode="light"] {
+  color-scheme: light;
+  --a-bg: #eff1f5;
+  --a-surface: #e6e9ef;
+  --a-border: #ccd0da;
+  --a-border-strong: #acb0be;
+  --a-fg: #4c4f69;
+  --a-fg-strong: #2b2d3c;
+  --a-muted: #6c6f85;
+  --a-heading: #8839ef;
+  --a-link: #1e66f5;
+  --a-link-hover: #209fb5;
+  --a-code: #fe640b;
+  --a-accent: #40a02b;
+  --a-line: #1e66f5;
+  --a-danger: #d20f39;
+}
+[data-palette="catppuccin"][data-mode="auto"] {
+  color-scheme: light dark;
+  --a-bg: #1e1e2e;
+  --a-surface: #313244;
+  --a-border: #45475a;
+  --a-border-strong: #585b70;
+  --a-fg: #cdd6f4;
+  --a-fg-strong: #ffffff;
+  --a-muted: #a6adc8;
+  --a-heading: #cba6f7;
+  --a-link: #89b4fa;
+  --a-link-hover: #74c7ec;
+  --a-code: #fab387;
+  --a-accent: #a6e3a1;
+  --a-line: #89b4fa;
+  --a-danger: #f38ba8;
+}
+@media (prefers-color-scheme: light) {
+  [data-palette="catppuccin"][data-mode="auto"] {
+    color-scheme: light;
+    --a-bg: #eff1f5;
+    --a-surface: #e6e9ef;
+    --a-border: #ccd0da;
+    --a-border-strong: #acb0be;
+    --a-fg: #4c4f69;
+    --a-fg-strong: #2b2d3c;
+    --a-muted: #6c6f85;
+    --a-heading: #8839ef;
+    --a-link: #1e66f5;
+    --a-link-hover: #209fb5;
+    --a-code: #fe640b;
+    --a-accent: #40a02b;
+    --a-line: #1e66f5;
+    --a-danger: #d20f39;
+  }
+}
+[data-palette="tokyo-night"][data-mode="dark"] {
+  color-scheme: dark;
+  --a-bg: #1a1b26;
+  --a-surface: #24283b;
+  --a-border: #292e42;
+  --a-border-strong: #414868;
+  --a-fg: #a9b1d6;
+  --a-fg-strong: #c0caf5;
+  --a-muted: #565f89;
+  --a-heading: #7aa2f7;
+  --a-link: #7dcfff;
+  --a-link-hover: #bb9af7;
+  --a-code: #ff9e64;
+  --a-accent: #9ece6a;
+  --a-line: #7aa2f7;
+  --a-danger: #f7768e;
+}
+[data-palette="tokyo-night"][data-mode="light"] {
+  color-scheme: dark;
+  --a-bg: #1a1b26;
+  --a-surface: #24283b;
+  --a-border: #292e42;
+  --a-border-strong: #414868;
+  --a-fg: #a9b1d6;
+  --a-fg-strong: #c0caf5;
+  --a-muted: #565f89;
+  --a-heading: #7aa2f7;
+  --a-link: #7dcfff;
+  --a-link-hover: #bb9af7;
+  --a-code: #ff9e64;
+  --a-accent: #9ece6a;
+  --a-line: #7aa2f7;
+  --a-danger: #f7768e;
+}
+[data-palette="tokyo-night"][data-mode="auto"] {
+  color-scheme: dark;
+  --a-bg: #1a1b26;
+  --a-surface: #24283b;
+  --a-border: #292e42;
+  --a-border-strong: #414868;
+  --a-fg: #a9b1d6;
+  --a-fg-strong: #c0caf5;
+  --a-muted: #565f89;
+  --a-heading: #7aa2f7;
+  --a-link: #7dcfff;
+  --a-link-hover: #bb9af7;
+  --a-code: #ff9e64;
+  --a-accent: #9ece6a;
+  --a-line: #7aa2f7;
+  --a-danger: #f7768e;
+}

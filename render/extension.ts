@@ -22,7 +22,6 @@ export type Extension = {
   // Sees each raw HTML block or inline tag; returning HTML replaces it.
   html?: (value: string, ctx: RenderContext) => string | undefined
   image?: (image: MarkdownImage, ctx: RenderContext) => string | undefined | Promise<string | undefined>
-  styles?: string
 }
 
 // The subset of the Markdown syntax tree (mdast) the extensions read and replace.
@@ -96,8 +95,4 @@ async function visit(node: MdNode, extensions: readonly Extension[], ctx: WalkCo
 // for the HTML their extension returns. Problems the extensions report are appended to problems.
 export function remarkExtensions(extensions: readonly Extension[], problems: Problem[] = []) {
   return () => (tree: MdNode) => visit(tree, extensions, createContext(problems))
-}
-
-export function extensionStyles(extensions: readonly Extension[]): string[] {
-  return extensions.flatMap((extension) => (extension.styles ? [extension.styles] : []))
 }

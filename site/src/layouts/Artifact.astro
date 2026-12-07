@@ -2,6 +2,12 @@
 import TopBar from "../components/TopBar.astro"
 import Scrollspy from "../components/Scrollspy.astro"
 import { FAMILY_NAMES, resolveTheme } from "../../../render/theme.ts"
+import "../styles/palettes.css"
+import "../styles/base.css"
+import "../styles/code.css"
+import "../styles/mermaid.css"
+import "../styles/image.css"
+import "../styles/lightbox.css"
 
 const { frontmatter, headings = [] } = Astro.props
 const { family, mode } = resolveTheme(frontmatter.theme)
@@ -12,7 +18,6 @@ const { family, mode } = resolveTheme(frontmatter.theme)
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{frontmatter.title}</title>
-<style is:inline set:html={frontmatter.css}></style>
 <script is:inline>
 // Apply the reader's saved palette before the first paint; the picker script keeps it in sync.
 try {

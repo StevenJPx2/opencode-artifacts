@@ -11,8 +11,8 @@ Turns an artifact's Markdown into one self-contained HTML page, plus the CSP has
 | `extensions/mermaid.ts` | ` ```mermaid ` fences (diagrams and charts) → inline SVG via Ondine |
 | `extensions/image.ts` | Local `![alt](path)` images → embedded data URIs with a caption |
 | `extensions/code.ts` | Every other code block → `@pierre/highlights` colours for all palettes, language label, copy button |
-| `lightbox.ts` | Script-free full-screen view for diagrams (`:target`) |
-| `theme.ts`, `palettes.ts` | Palette families, theme names, and the base stylesheet, all through `--a-*` variables |
+| `lightbox.ts` | Full-screen view markup for diagrams; `site/src/chrome/lightbox.ts` opens and closes it |
+| `theme.ts`, `palettes.ts` | Palette families, their modes and theme names (colours are in `site/src/styles/palettes.css`) |
 | `escape.ts` | HTML escaping |
 | `layout-harness.ts` | Loads pages in headless Chrome at phone to desktop widths and reports anything wider than the screen |
 
@@ -22,7 +22,7 @@ The page chrome (top bar with palette picker, contents rail, copy buttons) lives
 ```mermaid
 flowchart LR
   MD[Markdown] --> Doc[renderPage]
-  Doc -->|css: themes + extension styles| Build[buildPage]
+  Doc --> Build[buildPage]
   Build -->|child process, cwd = temp dir| Astro[Astro build]
   Astro -->|remarkExtensions| Ext[extensions]
   Astro --> Inline[inline scripts + CSS]
@@ -34,7 +34,7 @@ flowchart LR
 
 Astro keeps build state under the process's working directory, so each build runs in its own `bun`
 child process whose cwd is a fresh temp directory. Nothing is written to the user's project, parallel
-builds cannot collide, and a build that runs past 60 seconds is killed. A build takes about 0.7 s.
+builds cannot collide, and a build that runs past 60 seconds is killed. One build process stays warm between artifacts (about 0.2 s a build after the first).
 
 ## Scripts and CSP
 
@@ -48,8 +48,14 @@ them into `sha256-…` CSP sources. Markdown only reaches `<body>`, and body scr
 
 Every page carries every palette family; `<html data-palette data-mode>` selects one, so readers
 switch without a rebuild. A theme name is a family (`gruvbox`, follows light/dark) or a family plus
-`-dark`/`-light`. Add a family by adding its palettes to `FAMILIES` in `palettes.ts` and its syntax
-themes to `SYNTAX` in `extensions/code.ts`.
+`-dark`/`-light`. Add a family by adding it to `FAMILIES` in `palettes.ts`, its colours to
+`site/src/styles/palettes.css`, and its syntax themes to `SYNTAX` in `extensions/code.ts` and
+`site/src/styles/code.css`.
+
+## Styles
+
+All CSS lives in `site/src/styles/*.css`, imported by the layout and components; Astro bundles and
+minifies it and `buildPage` inlines it. Styles use the `--a-*` variables, never concrete colours.
 
 ## Extensions
 
@@ -68,11 +74,10 @@ export const callout: Extension = {
   fences: {
     callout: (source, ctx) => '<aside id="' + ctx.nextId("callout") + '" class="callout">' + escapeHtml(source) + "</aside>",
   },
-  styles: ".callout { border-left: 2px solid var(--a-accent); padding-left: 1ch; }",
 }
 ```
 
-Add it to `EXTENSIONS` and give it a fixture in `layout.test.ts`; that test fails for an extension without one.
+Its styles go in `site/src/styles/callout.css`, imported by `Artifact.astro`. Add it to `EXTENSIONS` and give it a fixture in `layout.test.ts`; that test fails for an extension without one.
 
 ## Checks
 

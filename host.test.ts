@@ -4,7 +4,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { composeContent, renderMarkdown, renderPage } from "./render/document.ts"
-import { stylesheet } from "./render/theme.ts"
 import { MAX_HTML_BYTES, isValidId, securityHeaders } from "./protocol.ts"
 import { HEALTH_SERVICE, handleRequest, routeRequest, startServer } from "./server.ts"
 import {
@@ -84,12 +83,10 @@ describe("artifact host helpers", () => {
   })
 
   test("renders a titled, themed document", async () => {
-    expect(stylesheet()).toContain("#282828")
     const document = await renderMarkdown("# hi", { title: '<b>& "x"</b>' })
     expect(document).toMatch(/^<!DOCTYPE html>/i)
     expect(document).toContain("<style>")
     expect(document).toMatch(/<h1[^>]*>hi<\/h1>/)
-    expect(document).toContain("--a-bg: #282828")
     expect(document).toContain("<title>&lt;b&gt;&amp; &quot;x&quot;&lt;/b&gt;</title>")
   })
 

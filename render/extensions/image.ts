@@ -70,9 +70,4 @@ export const localImages: Extension = {
     if (/^data:image\//i.test(src)) return undefined
     return errorBlock(ctx, ctx.nextId("image"), "remote image " + src + " is not loaded; embed a local file instead")
   },
-  styles: `
-.artifact-image { margin: 1.25rem 0; text-align: center; }
-.artifact-image img { display: block; margin: 0 auto; }
-.artifact-image figcaption { color: var(--a-muted); font-size: 0.9rem; margin-top: 0.5rem; }
-`,
 }

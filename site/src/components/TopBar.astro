@@ -1,58 +1,42 @@
 ---
+import "../styles/topbar.css"
 import { FAMILIES } from "../../../render/palettes.ts"
 import { FAMILY_NAMES, familyModes, type Family, type Mode } from "../../../render/theme.ts"
 
 type Props = { title: string; family: Family; mode: Mode }
 const { title, family, mode } = Astro.props
+
+const MODE_LABELS: Record<Mode, string> = { auto: "Auto (system)", dark: "Dark", light: "Light" }
+const MODES: Mode[] = ["auto", "dark", "light"]
 ---
 <header class="artifact-bar">
   <span class="artifact-bar-title">{title}</span>
-  <div class="artifact-bar-controls">
-    <ui-select class="artifact-palette" default-value={family} aria-label="Colour palette">
-      <ui-select-trigger>
-        <button type="button" class="artifact-bar-button">
-          <ui-select-value>{FAMILIES[family].label}</ui-select-value><span aria-hidden="true"> ▾</span>
-        </button>
-      </ui-select-trigger>
-      <ui-select-content class="artifact-bar-menu">
+  <ui-menu class="artifact-theme">
+    <ui-menu-trigger>
+      <button type="button" class="artifact-theme-button" aria-label="Theme">
+        <span class="artifact-swatch" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+        <span class="artifact-theme-label">{FAMILIES[family].label}</span>
+        <span class="artifact-theme-mode">{mode}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+    </ui-menu-trigger>
+    <ui-menu-content class="artifact-theme-menu">
+      <ui-menu-radio-group class="artifact-theme-palettes" name="palette" default-value={family}>
+        <ui-menu-group-label>Palette</ui-menu-group-label>
         {FAMILY_NAMES.map((name) => (
-          <ui-select-item value={name} data-modes={familyModes(name).join(" ")}>{FAMILIES[name].label}</ui-select-item>
+          <ui-menu-radio-item value={name} data-modes={familyModes(name).join(" ")}>
+            <span class="artifact-swatch" data-palette={name} data-mode={FAMILIES[name].modes[0]} aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            {FAMILIES[name].label}
+          </ui-menu-radio-item>
         ))}
-      </ui-select-content>
-    </ui-select>
-    <button type="button" class="artifact-bar-button artifact-mode" aria-label="Light or dark" data-modes={familyModes(family).join(" ")}>[{mode}]</button>
-  </div>
+      </ui-menu-radio-group>
+      <ui-menu-separator></ui-menu-separator>
+      <ui-menu-radio-group class="artifact-theme-modes" name="mode" default-value={mode}>
+        <ui-menu-group-label>Mode</ui-menu-group-label>
+        {MODES.map((name) => (
+          <ui-menu-radio-item value={name}>{MODE_LABELS[name]}</ui-menu-radio-item>
+        ))}
+      </ui-menu-radio-group>
+    </ui-menu-content>
+  </ui-menu>
 </header>
-
-<style is:global>
-  .artifact-bar {
-    position: sticky; top: 0; z-index: 50;
-    display: flex; align-items: center; gap: 1ch; justify-content: space-between;
-    padding: 0.2rem 1.25rem; font-size: 0.85rem;
-    background: var(--a-surface); border-bottom: 1px solid var(--a-border-strong); color: var(--a-fg);
-  }
-  .artifact-bar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--a-fg-strong); min-width: 0; }
-  .artifact-bar-controls { display: flex; align-items: stretch; gap: 0.5ch; flex-shrink: 0; }
-  .artifact-bar-button {
-    font: inherit; color: var(--a-fg); background: var(--a-bg); border: 1px solid var(--a-border-strong);
-    display: inline-flex; align-items: center; gap: 0.5ch; min-height: 2rem; padding: 0 1ch; cursor: pointer; border-radius: 0;
-  }
-  .artifact-bar-button:hover, .artifact-bar-button[data-open] { border-color: var(--a-accent); color: var(--a-fg-strong); }
-  .artifact-bar-button:focus-visible { outline: 1px solid var(--a-accent); outline-offset: 1px; }
-  .artifact-bar-button[disabled] { opacity: 0.5; cursor: default; }
-  .artifact-bar-menu {
-    z-index: 60; min-width: max(var(--anchor-width), 14ch); max-height: var(--available-height);
-    overflow-y: auto; padding: 0.25rem 0; font-size: 0.85rem;
-    background: var(--a-bg); border: 1px solid var(--a-border-strong); color: var(--a-fg);
-  }
-  .artifact-bar-menu ui-select-item { display: flex; align-items: center; min-height: 2rem; padding: 0 1ch; cursor: pointer; }
-  .artifact-bar-menu ui-select-item::before { content: "  "; white-space: pre; }
-  .artifact-bar-menu ui-select-item[data-selected]::before { content: "> "; color: var(--a-accent); }
-  .artifact-bar-menu ui-select-item[data-highlighted] { background: var(--a-surface); color: var(--a-fg-strong); }
-  @media (max-width: 40rem) { .artifact-bar { padding: 0.2rem 0.75rem; } }
-  /* Touch needs larger targets than a mouse: about 44px. */
-  @media (pointer: coarse) {
-    .artifact-bar-button, .artifact-bar-menu ui-select-item { min-height: 2.75rem; }
-    .artifact-bar-button { padding: 0 1.5ch; }
-  }
-</style>

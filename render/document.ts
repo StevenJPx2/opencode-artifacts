@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs"
 import { buildPage, scriptHash } from "./astro.ts"
-import { extensionStyles, type Problem } from "./extension.ts"
-import { EXTENSIONS } from "./extensions/index.ts"
-import { addLightboxes, LIGHTBOX_STYLES } from "./lightbox.ts"
-import { DEFAULT_THEME, stylesheet, type ThemeName } from "./theme.ts"
+import type { Problem } from "./extension.ts"
+import { addLightboxes } from "./lightbox.ts"
+import { DEFAULT_THEME, type ThemeName } from "./theme.ts"
 
 export type Presentation = { title?: string | undefined; theme?: ThemeName | undefined }
 
@@ -23,8 +22,7 @@ function wrapTables(html: string): string {
 
 export async function renderPage(markdown: string, presentation: Presentation = {}): Promise<RenderedPage> {
   const theme = presentation.theme ?? DEFAULT_THEME
-  const css = stylesheet([...extensionStyles(EXTENSIONS), LIGHTBOX_STYLES])
-  const page = await buildPage({ markdown, title: presentation.title ?? "Artifact", theme, css })
+  const page = await buildPage({ markdown, title: presentation.title ?? "Artifact", theme })
   const html = wrapTables(addLightboxes(page.html))
   // Post-processing must leave the page's own scripts byte-for-byte intact, or their hashes break.
   for (const script of page.scripts) if (!html.includes(script)) throw new Error("page script changed after the build")

@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { renderMarkdown, renderPage } from "./document.ts"
-import { extensionStyles, remarkExtensions, type Extension, type Problem } from "./extension.ts"
+import { remarkExtensions, type Extension, type Problem } from "./extension.ts"
 import { MAX_IMAGE_BYTES } from "./extensions/image.ts"
 import { MAX_MERMAID_SOURCE_CHARS } from "./extensions/mermaid.ts"
-import { THEME_NAMES, isThemeName, resolveTheme, stylesheet, themeVariables } from "./theme.ts"
+import { THEME_NAMES, isThemeName, resolveTheme } from "./theme.ts"
 
 const F = String.fromCharCode(96).repeat(3)
 const cacheRoot = mkdtempSync(join(tmpdir(), "opencode-artifacts-render-"))
@@ -16,12 +16,7 @@ afterAll(() => {
 })
 
 describe("artifact themes", () => {
-  test("every palette is in every page, selected by data-palette and data-mode", async () => {
-    const css = stylesheet()
-    for (const family of ["gruvbox", "catppuccin", "tokyo-night"]) {
-      expect(css).toContain(':root[data-palette="' + family + '"][data-mode="auto"]')
-    }
-    expect(css).toContain('@media (prefers-color-scheme: light) {\n:root[data-palette="gruvbox"][data-mode="auto"]')
+  test("the page starts in the artifact's theme", async () => {
     const html = await renderMarkdown("x", { theme: "catppuccin-light" })
     expect(html).toMatch(/<html[^>]*data-palette="catppuccin"[^>]*data-mode="light"/)
   })
@@ -40,22 +35,13 @@ describe("artifact themes", () => {
       "tokyo-night",
       "tokyo-night-dark",
     ])
-  })
-
-  test("every palette role becomes a variable the base styles can use", async () => {
-    const variables = themeVariables()
-    for (const role of ["--a-fg-strong", "--a-border-strong", "--a-link-hover", "--a-danger"]) {
-      expect(variables).toContain(role)
-    }
     expect(isThemeName("gruvbox-light")).toBe(true)
-    expect(isThemeName("tokyo-night")).toBe(true)
     expect(isThemeName("tokyo-night-light")).toBe(false)
-    expect(isThemeName("nord")).toBe(false)
     expect(isThemeName("toString")).toBe(false)
   })
 
   test("documents pick their theme", async () => {
-    expect(await renderMarkdown("x", { theme: "gruvbox-light" })).toContain("--a-bg: #fbf1c7")
+    expect(await renderMarkdown("x", { theme: "gruvbox-light" })).toMatch(/<html[^>]*data-palette="gruvbox"[^>]*data-mode="light"/)
   })
 })
 
@@ -67,7 +53,6 @@ describe("artifact code blocks", () => {
     for (const key of ["gruvbox-dark", "gruvbox-light", "catppuccin-light", "tokyo-night-dark"]) {
       expect(html).toContain("--hls-" + key + ":")
     }
-    expect(html).toContain(':root[data-palette="tokyo-night"][data-mode="dark"] .highlights span')
   })
 
   test("unknown or missing languages stay plain, escaped code", async () => {
@@ -81,7 +66,6 @@ describe("artifact extensions", () => {
   const shout: Extension = {
     name: "shout",
     fences: { shout: (source, ctx) => '<p id="' + ctx.nextId("shout") + '" class="shout">' + source.trim().toUpperCase() + "</p>" },
-    styles: ".shout { color: var(--a-accent); }",
   }
   const code = (lang: string | null, value: string) => ({ type: "code", lang, value })
 
@@ -146,10 +130,6 @@ describe("artifact extensions", () => {
     expect(problems[3]?.message).toContain("remote image https://example.com/x.png is not loaded")
     expect((await renderPage("# Clean")).problems).toEqual([])
   })
-
-  test("only extension styles are collected", () => {
-    expect(extensionStyles([shout, { name: "bare" }])).toEqual([".shout { color: var(--a-accent); }"])
-  })
 })
 
 describe("artifact Mermaid fences", () => {
@@ -182,12 +162,6 @@ flowchart LR
     expect(html).toContain('id="mermaid2"')
     expect([...html.matchAll(/<figure id="([^"]+)"/g)].map((match) => match[1])).toEqual(["mermaid1", "mermaid2"])
     expect(html.match(/<svg/g)?.length).toBe(2)
-  })
-
-  test("themes diagrams with the artifact palette", async () => {
-    const html = await renderMarkdown(F + "mermaid\n" + diagram + "\n" + F)
-    expect(html).toContain("--ondine-bg: var(--a-bg)")
-    expect(html).toContain("--a-bg: #282828")
   })
 
   test("leaves a mermaid example nested inside another fence alone", async () => {
@@ -330,13 +304,6 @@ describe("artifact layout", () => {
     expect(html).toContain('<div class="artifact-table"><table>')
     expect(html).toContain("</table></div>")
   })
-
-  test("tables scroll inside themselves and small screens get tighter spacing", () => {
-    const css = stylesheet()
-    expect(css).toContain(".artifact-table { max-width: 100%; overflow-x: auto;")
-    expect(css).toContain(":not(.artifact-table) > table { display: block; max-width: 100%; overflow-x: auto; }")
-    expect(css).toContain("@media (max-width: 40rem)")
-  })
 })
 
 describe("artifact lightbox", () => {
@@ -345,7 +312,6 @@ describe("artifact lightbox", () => {
     expect(html).toContain('<a id="mermaid1-at" class="artifact-zoom-anchor"></a><figure id="mermaid1"')
     expect(html).toContain('<a class="artifact-zoom-open" href="#mermaid1" aria-label="Expand"></a>')
     expect(html).toContain('<a class="artifact-zoom-close" href="#mermaid1-at" aria-label="Close">')
-    expect(html).toContain(".artifact-zoom:target {")
     // Content stays script-free; only the page chrome carries scripts.
     expect(html.slice(html.indexOf("<main"), html.indexOf("</main>"))).not.toContain("<script")
   })

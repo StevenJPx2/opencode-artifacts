@@ -1,0 +1,13 @@
+.artifact-image {
+  margin: 1.25rem 0;
+  text-align: center;
+}
+.artifact-image img {
+  display: block;
+  margin: 0 auto;
+}
+.artifact-image figcaption {
+  color: var(--a-muted);
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}

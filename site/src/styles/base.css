@@ -1,0 +1,312 @@
+:root {
+  background: var(--a-bg);
+  color: var(--a-fg);
+  font-family: "JetBrains Mono", Menlo, Monaco, monospace;
+  font-size: 16px;
+  line-height: 1.5;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+}
+.artifact {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  overflow-wrap: break-word;
+}
+@media (max-width: 40rem) {
+  :root {
+    font-size: 14px;
+  }
+  .artifact {
+    padding: 1rem 0.75rem;
+  }
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--a-heading);
+}
+a {
+  color: var(--a-link);
+  text-decoration: underline;
+}
+a:hover {
+  color: var(--a-link-hover);
+}
+code {
+  color: var(--a-code);
+  background: var(--a-surface);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
+pre {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  padding: 1rem;
+  overflow-x: auto;
+}
+pre code {
+  background: none;
+  padding: 0;
+}
+blockquote {
+  border-left: 3px solid var(--a-border-strong);
+  margin-left: 0;
+  padding-left: 1rem;
+  color: var(--a-muted);
+}
+hr {
+  border: none;
+  border-top: 1px solid var(--a-border);
+}
+/* Wide tables scroll inside themselves instead of widening the page. Markdown tables get a
+   wrapper so columns keep their natural width; bare tables in HTML bodies scroll as blocks. */
+.artifact-table {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+.artifact-table > table {
+  width: max-content;
+  min-width: 100%;
+}
+table {
+  border-collapse: collapse;
+}
+:not(.artifact-table) > table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+th,
+td {
+  border: 1px solid var(--a-border);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+td {
+  max-width: 40ch;
+}
+th {
+  background: var(--a-surface);
+  color: var(--a-fg-strong);
+}
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+figure {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+/* Task lists: no bullets, a square box in the palette instead of the browser's checkbox. */
+.contains-task-list {
+  list-style: none;
+  padding-left: 0;
+}
+.contains-task-list .contains-task-list {
+  padding-left: 2.75ch;
+}
+.task-list-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1ch;
+}
+.task-list-item > .contains-task-list {
+  flex-basis: 100%;
+}
+.task-list-item:has(> input:checked) {
+  color: var(--a-muted);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  position: relative;
+  top: 0.12em;
+  border: 1px solid var(--a-border-strong);
+  background: var(--a-bg);
+  cursor: pointer;
+}
+input[type="radio"] {
+  border-radius: 50%;
+}
+input[type="checkbox"]:checked {
+  background: var(--a-accent);
+  border-color: var(--a-accent);
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  top: 8%;
+  width: 30%;
+  height: 60%;
+  border: solid var(--a-bg);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+input[type="radio"]:checked {
+  border-color: var(--a-accent);
+  box-shadow: inset 0 0 0 3px var(--a-bg);
+  background: var(--a-accent);
+}
+input:disabled {
+  cursor: default;
+}
+.task-list-item > input:disabled {
+  opacity: 1;
+}
+/* Form controls in the TUI style: flat, bordered, accent on focus. */
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+select,
+textarea {
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--a-border-strong);
+  border-radius: 0;
+  background: var(--a-bg);
+  color: var(--a-fg);
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 5rem;
+  resize: vertical;
+}
+select {
+  appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--a-muted) 50%), linear-gradient(135deg, var(--a-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1rem) 55%,
+    calc(100% - 0.65rem) 55%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+}
+select[multiple] {
+  background-image: none;
+  padding-right: 0.6rem;
+}
+select[multiple] option:checked {
+  background: var(--a-surface);
+  color: var(--a-accent);
+}
+::placeholder {
+  color: var(--a-muted);
+  opacity: 1;
+}
+button,
+input[type="submit"],
+input[type="reset"],
+input[type="button"] {
+  padding: 0.35rem 1ch;
+  border: 1px solid var(--a-border-strong);
+  border-radius: 0;
+  background: var(--a-surface);
+  color: var(--a-fg-strong);
+  cursor: pointer;
+}
+button:hover,
+input[type="submit"]:hover {
+  border-color: var(--a-accent);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 1px solid var(--a-accent);
+  outline-offset: 1px;
+  border-color: var(--a-accent);
+}
+input[type="range"],
+progress,
+meter {
+  accent-color: var(--a-accent);
+  max-width: 100%;
+}
+fieldset {
+  border: 1px solid var(--a-border);
+  margin: 1rem 0;
+  padding: 0.5rem 1rem 1rem;
+  min-width: 0;
+}
+legend {
+  padding: 0 1ch;
+  color: var(--a-fg-strong);
+}
+label {
+  cursor: pointer;
+}
+dl {
+  margin: 1rem 0;
+}
+dt {
+  color: var(--a-fg-strong);
+  font-weight: bold;
+}
+dd {
+  margin: 0 0 0.5rem 2.75ch;
+}
+details {
+  border: 1px solid var(--a-border);
+  padding: 0.4rem 0.75rem;
+  margin: 1rem 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--a-fg-strong);
+}
+details[open] > summary {
+  margin-bottom: 0.4rem;
+}
+kbd {
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--a-border-strong);
+  border-bottom-width: 2px;
+  background: var(--a-surface);
+  font-size: 0.9em;
+}
+mark {
+  background: var(--a-accent);
+  color: var(--a-bg);
+  padding: 0 0.2em;
+}
+::selection {
+  background: var(--a-border);
+}
+.artifact-error {
+  color: var(--a-danger);
+  border: 1px solid var(--a-danger);
+  padding: 0.75rem 1rem;
+  text-align: left;
+}
