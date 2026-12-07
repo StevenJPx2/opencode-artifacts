@@ -20,6 +20,19 @@ Runs in the Worker; `src/pages/[id].astro` wraps the result in `src/layouts/Arti
 Around it in `src/`: `artifacts.ts` (auth, KV records, re-render on deploy, legacy pages),
 `security.ts` and `head-script.ts` (CSP), and the page chrome in `layouts/`, `components/` and `chrome/`.
 
+The page script (`src/chrome/`, one bundle):
+
+| Module | Responsibility |
+| --- | --- |
+| `theme-picker.ts` | The palette and mode menu, with live preview |
+| `scrollspy.ts` | The contents rail |
+| `copy.ts`, `lightbox.ts` | Copy buttons on code; full-screen diagrams |
+| `dates.ts`, `relative-time.ts` | Top bar dates ("updated 2 hours ago", exact time on hover), refreshed each minute |
+| `tables.ts`, `compare-cells.ts` | Tables of 6+ rows: filter box, column filters, sorting, pages of 25 (TanStack Table); the page's own rows are reordered, never re-rendered |
+
+Dates come from the Worker: `published` on the first PUT (the plugin sends it back on edits) and
+`updated` on every PUT. "updated" shows only when it is more than a minute after "published".
+
 ## Scripts and CSP
 
 Pages run the layout's inline head script (applies the saved palette before first paint), allowed by

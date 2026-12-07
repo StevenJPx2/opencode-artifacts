@@ -84,6 +84,8 @@ const EXTENSION_FIXTURES: Record<string, () => string> = {
 // Built-in Markdown elements that commonly push pages wider.
 const ELEMENT_FIXTURES: Record<string, string> = {
   "wide table": manyColumns(14),
+  // Six or more rows: the page script adds filter, sort and page controls.
+  "interactive table": manyColumns(10) + ("\n| " + Array.from({ length: 10 }, (_, i) => "cell " + i).join(" | ") + " |").repeat(30),
   "long word": "# " + LONG_WORD + "\n\n" + LONG_WORD,
   "long link": "[" + LONG_URL + "](" + LONG_URL + ") and a bare " + LONG_URL,
   "inline code": "Run " + F.slice(0, 1) + LONG_WORD + F.slice(0, 1) + " now.",

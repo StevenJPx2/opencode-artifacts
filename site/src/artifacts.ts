@@ -36,7 +36,11 @@ type StoredArtifact = {
   body: string
   headings: MarkdownHeading[]
   problems: Problem[]
+  // Epoch ms. Absent on records stored before dates were recorded; set by their next edit.
+  dates?: ArtifactDates | undefined
 }
+
+export type ArtifactDates = { published: number; updated: number }
 
 export type View = { kind: "page"; artifact: StoredArtifact } | { kind: "legacy"; html: string; scriptHashes: string[] }
 
@@ -83,9 +87,17 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-async function render(request: Omit<PublishRequest, "theme"> & { theme: string | undefined }): Promise<StoredArtifact> {
-  const { body, headings, problems } = await renderBody(request.markdown, request.images)
-  return { ...request, renderVersion: RENDER_VERSION, body, headings, problems }
+type Source = Pick<StoredArtifact, "title" | "markdown" | "theme" | "expiresAt" | "images" | "dates">
+
+async function render(source: Source): Promise<StoredArtifact> {
+  const { body, headings, problems } = await renderBody(source.markdown, source.images)
+  const { title, markdown, theme, expiresAt, images, dates } = source
+  return { title, markdown, theme, expiresAt, images, dates, renderVersion: RENDER_VERSION, body, headings, problems }
+}
+
+// The publish date comes from the plugin on edits; it can never be later than now.
+function datesFor(request: PublishRequest, now: number): ArtifactDates {
+  return { published: Math.min(request.publishedAt ?? now, now), updated: now }
 }
 
 async function store(kv: ArtifactKV, id: string, artifact: StoredArtifact, now: number): Promise<void> {
@@ -136,15 +148,16 @@ export async function handleWrite(
   if (request.method === "GET") {
     const view = await load(kv, id)
     if (view?.kind !== "page") return new Response("Not found", { status: 404 })
-    const { title, markdown, theme, expiresAt } = view.artifact
-    return json({ title, markdown, theme, expiresAt } satisfies ArtifactSource)
+    const { title, markdown, theme, expiresAt, dates } = view.artifact
+    return json({ title, markdown, theme, expiresAt, publishedAt: dates?.published } satisfies ArtifactSource)
   }
   if (request.method !== "PUT") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD, PUT, DELETE" } })
 
   const body = await readJson(request)
   if (!isPublishRequest(body)) return new Response("Invalid artifact", { status: 400 })
   const theme = body.theme !== undefined && isThemeName(body.theme) ? body.theme : undefined
-  const artifact = await render({ ...body, theme })
+  const { title, markdown, expiresAt, images } = body
+  const artifact = await render({ title, markdown, theme, expiresAt, images, dates: datesFor(body, now) })
   // KV writes go to its central stores (~0.4 s); the reply does not wait for them.
   later(store(kv, id, artifact, now))
   return json({ problems: artifact.problems } satisfies PublishResponse)

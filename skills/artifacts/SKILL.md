@@ -7,8 +7,9 @@ description: Publish Markdown as a shareable web page with artifact_publish, art
 
 An artifact is one Markdown document published as a styled, self-contained web page at a short URL.
 Send Markdown only: a `markdown` string or a `file` path to a `.md` file. HTML pages, CSS and scripts
-cannot be published. The page adds its own chrome: a top bar with a palette picker, a contents rail
-built from the headings, and a copy button on code blocks.
+cannot be published. The page adds its own chrome: a top bar with a palette picker and when the page
+was published and last updated, a contents rail built from the headings, and a copy button on code
+blocks.
 
 ## Tools
 
@@ -27,6 +28,9 @@ user the returned `url`.
   contents rail, so give a long document real sections.
 - Use GitHub-flavoured Markdown: tables, task lists, footnotes and strikethrough all render. Wide
   tables scroll sideways on phones instead of widening the page.
+- A table with 6 or more rows becomes interactive: readers get a filter box, a filter per column,
+  sortable headers (numbers sort as numbers) and pages of 25 rows. Put data the reader may want to
+  search or rank in one long table instead of splitting it up.
 - Every page must read well on a phone: keep table columns few and prefer lists to wide tables.
 
 ## Code

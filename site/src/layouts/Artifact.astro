@@ -2,6 +2,7 @@
 import TopBar from "../components/TopBar.astro"
 import Scrollspy from "../components/Scrollspy.astro"
 import type { MarkdownHeading } from "@astrojs/markdown-remark"
+import type { ArtifactDates } from "../artifacts.ts"
 import { HEAD_SCRIPT } from "../head-script.ts"
 import { FAMILY_NAMES, isThemeName, resolveTheme } from "../render/theme.ts"
 import "../styles/palettes.css"
@@ -10,9 +11,10 @@ import "../styles/code.css"
 import "../styles/mermaid.css"
 import "../styles/image.css"
 import "../styles/lightbox.css"
+import "../styles/grid.css"
 
-type Props = { title: string; theme: string | undefined; headings: MarkdownHeading[] }
-const { title, theme, headings } = Astro.props
+type Props = { title: string; theme: string | undefined; headings: MarkdownHeading[]; dates: ArtifactDates | undefined }
+const { title, theme, headings, dates } = Astro.props
 const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) ? theme : undefined)
 ---
 <!doctype html>
@@ -24,7 +26,7 @@ const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) 
 <script is:inline set:html={HEAD_SCRIPT}></script>
 </head>
 <body>
-<TopBar title={title} family={family} mode={mode} />
+<TopBar title={title} family={family} mode={mode} dates={dates} />
 <main class="artifact"><slot /></main>
 <Scrollspy headings={headings} />
 <script>

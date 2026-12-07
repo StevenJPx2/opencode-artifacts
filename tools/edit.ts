@@ -50,7 +50,14 @@ export const editTool = {
     checkTitle(nextTitle)
     const markdown = patch ? replaceFirst(current.markdown, patch.search, patch.replace) : chooseMarkdown(content, current.markdown)
     const expiresAt = ttlMinutes === undefined ? current.expiresAt : expiresAfter(ttlMinutes)
-    const request = { title: nextTitle, markdown, theme: theme ?? current.theme, expiresAt, images: collectImages(markdown) }
+    const request = {
+      title: nextTitle,
+      markdown,
+      theme: theme ?? current.theme,
+      expiresAt,
+      images: collectImages(markdown),
+      publishedAt: current.publishedAt,
+    }
     const { problems } = await pushArtifact(remote, id, request)
     remember(id, request)
     return { content: JSON.stringify({ id, url: remoteUrl(remote, id), expiresAt, problems }) }

@@ -57,8 +57,10 @@ export async function removeArtifact(remote: Remote, id: string): Promise<void> 
 // from this rather than the Worker's copy, and a quick second edit never drops the first.
 const sent = new Map<string, ArtifactSource>()
 
-export function remember(id: string, { title, markdown, theme, expiresAt }: PublishRequest): void {
-  sent.set(id, { title, markdown, theme, expiresAt })
+// publishedAt is the time this process sent the first version; the Worker's own clock may differ
+// slightly, which only matters for display.
+export function remember(id: string, { title, markdown, theme, expiresAt, publishedAt }: PublishRequest): void {
+  sent.set(id, { title, markdown, theme, expiresAt, publishedAt: publishedAt ?? Date.now() })
 }
 
 export function forget(id: string): void {

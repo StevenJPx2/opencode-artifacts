@@ -61,40 +61,21 @@ addEventListener("load", () => {
 })
 `
 
-function harnessPage(cases: readonly LayoutCase[], widths: readonly number[]): string {
-  const frames = cases.flatMap((layoutCase) =>
-    widths.map(
-      (width) =>
-        '<iframe data-case="' +
-        attribute(layoutCase.name) +
-        '" data-width="' +
-        width +
-        '" style="width:' +
-        width +
-        'px;height:900px;border:0;display:block" srcdoc="' +
-        attribute(layoutCase.html) +
-        '"></iframe>',
-    ),
-  )
-  return '<!doctype html><html><body><pre id="result"></pre>' + frames.join("") + "<script>" + MEASURE + "</script></body></html>"
-}
-
 type Measurement = Overflow & { clientWidth: number }
 
-// Loads every case at every width in one headless Chrome run and returns the ones wider than the screen.
-export async function findOverflows(
-  chrome: string,
-  cases: readonly LayoutCase[],
-  widths: readonly number[] = VIEWPORT_WIDTHS,
-): Promise<Overflow[]> {
-  const directory = mkdtempSync(join(tmpdir(), "artifact-layout-"))
+// Loads a harness page in headless Chrome and returns the text its script leaves in #result.
+// Harness pages hold the pages under test in srcdoc frames, which share the harness's origin.
+// crossOrigin lets those frames load the page's module script from the Worker without CORS headers.
+export async function runInChrome(chrome: string, harness: string, options: { crossOrigin?: boolean } = {}): Promise<string> {
+  const directory = mkdtempSync(join(tmpdir(), "artifact-chrome-"))
   try {
     const page = join(directory, "harness.html")
-    writeFileSync(page, harnessPage(cases, widths))
+    writeFileSync(page, harness)
     const args = [
       "--headless=new",
       "--disable-gpu",
       "--hide-scrollbars",
+      ...(options.crossOrigin ? ["--disable-web-security"] : []),
       "--user-data-dir=" + join(directory, "profile"),
       "--virtual-time-budget=10000",
       "--dump-dom",
@@ -103,14 +84,46 @@ export async function findOverflows(
     const dom = await new Promise<string>((resolve, reject) =>
       execFile(chrome, args, { timeout: 60_000, maxBuffer: 64_000_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout))),
     )
-
-    const json = dom.match(/<pre id="result">([^<]*)<\/pre>/)?.[1]
-    if (!json) throw new Error("layout harness produced no measurements")
-    const measured = JSON.parse(json.replaceAll("&quot;", '"').replaceAll("&amp;", "&")) as Measurement[]
-    if (measured.length !== cases.length * widths.length) throw new Error("layout harness measured " + measured.length + " frames")
-
-    return measured.filter((m) => m.scrollWidth > m.clientWidth).map(({ clientWidth: _clientWidth, ...overflow }) => overflow)
+    const result = dom.match(/<pre id="result">([^<]*)<\/pre>/)?.[1]
+    if (result === undefined) throw new Error("the harness page left no result")
+    return result.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
+}
+
+// A harness page with one frame per page and a script that fills #result once all have loaded.
+export function framesPage(frames: readonly ({ attributes: string } & ({ html: string } | { url: string }))[], script: string): string {
+  const markup = frames.map(
+    (frame) =>
+      "<iframe " +
+      frame.attributes +
+      ("url" in frame ? ' src="' + attribute(frame.url) + '"' : ' srcdoc="' + attribute(frame.html) + '"') +
+      "></iframe>",
+  )
+  return '<!doctype html><html><body><pre id="result"></pre>' + markup.join("") + "<script>" + script + "</script></body></html>"
+}
+
+// Loads every case at every width in one headless Chrome run and returns the ones wider than the screen.
+export async function findOverflows(
+  chrome: string,
+  cases: readonly LayoutCase[],
+  widths: readonly number[] = VIEWPORT_WIDTHS,
+): Promise<Overflow[]> {
+  const frames = cases.flatMap((layoutCase) =>
+    widths.map((width) => ({
+      attributes:
+        'data-case="' +
+        attribute(layoutCase.name) +
+        '" data-width="' +
+        width +
+        '" style="width:' +
+        width +
+        'px;height:900px;border:0;display:block"',
+      html: layoutCase.html,
+    })),
+  )
+  const measured = JSON.parse(await runInChrome(chrome, framesPage(frames, MEASURE), { crossOrigin: true })) as Measurement[]
+  if (measured.length !== cases.length * widths.length) throw new Error("layout harness measured " + measured.length + " frames")
+  return measured.filter((m) => m.scrollWidth > m.clientWidth).map(({ clientWidth: _clientWidth, ...overflow }) => overflow)
 }

@@ -26,6 +26,8 @@ export type PublishRequest = {
   theme?: string | undefined
   expiresAt: number
   images: Record<string, ImageUpload>
+  // On edits, when the artifact was first published (from its source); absent on a new artifact.
+  publishedAt?: number | undefined
 }
 
 // Something in the Markdown that could not render; line is the block's first line.
@@ -35,7 +37,14 @@ export type Problem = { line: number | undefined; block: string | undefined; mes
 export type PublishResponse = { problems: Problem[] }
 
 // Reply to GET /<id>?source: what an edit starts from.
-export type ArtifactSource = { title: string; markdown: string; theme: string | undefined; expiresAt: number }
+export type ArtifactSource = {
+  title: string
+  markdown: string
+  theme: string | undefined
+  expiresAt: number
+  // Absent for artifacts published before dates were recorded.
+  publishedAt: number | undefined
+}
 
 function utf8Bytes(text: string): number {
   return new TextEncoder().encode(text).byteLength
@@ -49,7 +58,7 @@ function isImageUpload(value: unknown): value is ImageUpload {
 
 export function isPublishRequest(value: unknown): value is PublishRequest {
   if (typeof value !== "object" || value === null) return false
-  const { title, markdown, theme, expiresAt, images } = value as Record<string, unknown>
+  const { title, markdown, theme, expiresAt, images, publishedAt } = value as Record<string, unknown>
   if (typeof images !== "object" || images === null || Array.isArray(images)) return false
   const uploads = Object.values(images)
   return (
@@ -61,6 +70,7 @@ export function isPublishRequest(value: unknown): value is PublishRequest {
     (theme === undefined || typeof theme === "string") &&
     typeof expiresAt === "number" &&
     Number.isFinite(expiresAt) &&
+    (publishedAt === undefined || (typeof publishedAt === "number" && Number.isFinite(publishedAt))) &&
     uploads.length <= MAX_IMAGES &&
     uploads.every(isImageUpload)
   )

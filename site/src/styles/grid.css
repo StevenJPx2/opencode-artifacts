@@ -1,0 +1,103 @@
+/* Tables with filter, sort and page controls (src/chrome/tables.ts). The controls sit outside the
+   scrolling wrapper so they stay in view while a wide table scrolls sideways. */
+.artifact-grid {
+  margin: 1rem 0;
+}
+.artifact-grid > .artifact-table {
+  margin: 0;
+}
+.artifact-grid-bar,
+.artifact-grid-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5ch;
+  padding: 0.5rem 0;
+}
+.artifact-grid-count,
+.artifact-grid-page-number {
+  color: var(--a-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.artifact-grid-bar > .artifact-grid-filter {
+  flex: 1 1 16ch;
+  max-width: 40ch;
+  min-height: 2.25rem;
+}
+.artifact-grid-filter {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.artifact-grid-filter::placeholder {
+  color: var(--a-muted);
+}
+/* The whole header cell is the sort button. */
+th:has(> .artifact-grid-sort) {
+  padding: 0;
+}
+.artifact-grid-sort {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1ch;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  font-weight: inherit;
+  text-align: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.artifact-grid-sort:hover {
+  background: var(--a-bg);
+}
+.artifact-grid-sort:focus-visible {
+  outline: 1px solid var(--a-accent);
+  outline-offset: -3px;
+}
+.artifact-grid-sort-mark {
+  color: var(--a-muted);
+  font-size: 0.75em;
+}
+th[aria-sort="ascending"] .artifact-grid-sort-mark,
+th[aria-sort="descending"] .artifact-grid-sort-mark {
+  color: var(--a-accent);
+}
+.artifact-grid-filters > td {
+  padding: 0.25rem;
+  background: var(--a-surface);
+}
+.artifact-grid-filters .artifact-grid-filter {
+  min-width: 8ch;
+  padding: 0.2rem 0.4rem;
+}
+.artifact-grid-pager {
+  justify-content: flex-end;
+}
+.artifact-grid-pager[hidden] {
+  display: none;
+}
+.artifact-grid-page {
+  font: inherit;
+  font-size: 0.85rem;
+  min-height: 2.25rem;
+  padding: 0 1.5ch;
+  color: var(--a-fg);
+  background: var(--a-surface);
+  border: 1px solid var(--a-border-strong);
+  cursor: pointer;
+}
+.artifact-grid-page:hover:not(:disabled) {
+  color: var(--a-fg-strong);
+  border-color: var(--a-accent);
+}
+.artifact-grid-page:disabled {
+  color: var(--a-muted);
+  cursor: default;
+}

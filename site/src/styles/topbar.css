@@ -23,6 +23,30 @@
   color: var(--a-fg-strong);
   min-width: 0;
 }
+/* Dates sit between the title and the theme button; the title gives way first. On phones only the
+   newer date shows: "updated" when the page was edited, else "published". */
+.artifact-dates {
+  align-self: center;
+  margin-left: auto;
+  display: flex;
+  gap: 2ch;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--a-muted);
+}
+.artifact-date time {
+  color: var(--a-fg);
+}
+@media (max-width: 40rem) {
+  .artifact-date[data-kind="published"]:not(:only-child) {
+    display: none;
+  }
+}
+@media (max-width: 22rem) {
+  .artifact-date {
+    font-size: 0.75rem;
+  }
+}
 .artifact-theme-button {
   font: inherit;
   color: var(--a-fg);

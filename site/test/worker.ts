@@ -3,7 +3,7 @@ import { collectImages } from "../../images.ts"
 import type { Problem, PublishResponse } from "../../protocol.ts"
 import { TEST_TOKEN } from "./worker-setup.ts"
 
-export type Presentation = { title?: string; theme?: string }
+export type Presentation = { title?: string; theme?: string; id?: string; publishedAt?: number }
 export type PublishedPage = { url: string; html: string; problems: Problem[] }
 
 let next = 0
@@ -11,7 +11,7 @@ let next = 0
 // Publishes Markdown to the Worker started by worker-setup.ts and returns the page it serves.
 export async function publish(markdown: string, presentation: Presentation = {}): Promise<PublishedPage> {
   const base = inject("workerUrl")
-  const id = (process.pid.toString(16) + (next++).toString(16).padStart(3, "0")).slice(-6).padStart(6, "0")
+  const id = presentation.id ?? (process.pid.toString(16) + (next++).toString(16).padStart(3, "0")).slice(-6).padStart(6, "0")
   const url = base + "/" + id
   const response = await fetch(url, {
     method: "PUT",
@@ -22,6 +22,7 @@ export async function publish(markdown: string, presentation: Presentation = {})
       markdown,
       expiresAt: Date.now() + 3_600_000,
       images: collectImages(markdown),
+      publishedAt: presentation.publishedAt,
     }),
   })
   if (!response.ok) throw new Error("publish failed: " + response.status + " " + (await response.text()))

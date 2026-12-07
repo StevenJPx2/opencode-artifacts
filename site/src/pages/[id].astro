@@ -20,4 +20,4 @@ if (view.kind === "legacy") return new Response(method === "HEAD" ? null : view.
 for (const [name, value] of await pageHeaders()) Astro.response.headers.set(name, value)
 const { artifact } = view
 ---
-<Artifact title={artifact.title} theme={artifact.theme} headings={artifact.headings}><Fragment set:html={artifact.body} /></Artifact>
+<Artifact title={artifact.title} theme={artifact.theme} headings={artifact.headings} dates={artifact.dates}><Fragment set:html={artifact.body} /></Artifact>
