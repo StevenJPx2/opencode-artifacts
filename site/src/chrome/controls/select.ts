@@ -1,5 +1,5 @@
 import "@ui-sdk/web/select"
-import { appendAll, el } from "./dom.ts"
+import { appendAll, el, showCounts } from "./dom.ts"
 
 // A styled dropdown for a short list: a trigger and a popup list (src/styles/controls.css) that
 // never grows taller than the space it has. Longer lists use the combobox (choice.ts picks).
@@ -71,7 +71,7 @@ export function createSelect(config: ChoiceConfig): Choice {
   trigger.toggleAttribute("data-placeholder", !config.value?.length)
 
   const setCounts = (counts: ReadonlyMap<string, number>) => {
-    for (const [value, element] of built.counts) element.textContent = String(counts.get(value) ?? 0)
+    showCounts(built.counts, counts)
   }
   return { element: root, setCounts }
 }

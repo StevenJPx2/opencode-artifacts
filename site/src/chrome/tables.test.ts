@@ -57,7 +57,7 @@ addEventListener("load", async () => {
     steps.initial = { count: count(), copies: $(".artifact-grid-copies").textContent, status: options(status), rows: column(0).length, page: $(".artifact-grid-page-number").textContent }
 
     await choose(status, ["Rejected", "Interview"])
-    steps.picked = { count: count(), status: options(status), statuses: [...new Set(column(2))].sort() }
+    steps.picked = { count: count(), status: options(status), statuses: [...new Set(column(2))].sort(), viaShown: [...via.querySelectorAll(".artifact-choice-item:not([data-empty])")].length }
     await choose(status, ["Rejected", "Interview"])
 
     await enterDate(from, "2026-11-10"); await enterDate(to, "2026-11-12")
@@ -121,6 +121,8 @@ describe("interactive tables", () => {
       count: "20 of 30 rows",
       status: ["Awaiting reply 10", "Rejected 10", "Interview 10"],
       statuses: ["Interview", "Rejected"],
+      // Sources whose rows the picked statuses hide drop out of the Via list.
+      viaShown: 8,
     })
     // Picked dates carry a year; this table's dates do not, so only month and day count.
     expect(steps.dates).toEqual({ count: "3 of 30 rows", dates: ["11-10", "11-11", "11-12"] })

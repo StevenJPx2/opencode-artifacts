@@ -62,3 +62,17 @@ function inSight(element: HTMLElement): boolean {
   }
   return rect.right > left && rect.left < right && rect.bottom > top && rect.top < bottom
 }
+
+// Writes each option's count. An option no row has under the other filters is hidden and can't be
+// picked, unless it is already picked, so the reader can still take it back.
+export function showCounts(items: ReadonlyMap<string, HTMLElement>, counts: ReadonlyMap<string, number>): void {
+  for (const [value, count] of items) {
+    const n = counts.get(value) ?? 0
+    count.textContent = String(n)
+    const item = count.parentElement
+    if (!item) continue
+    const gone = n === 0 && !item.hasAttribute("data-selected")
+    item.toggleAttribute("data-empty", gone)
+    item.toggleAttribute("disabled", gone)
+  }
+}

@@ -165,6 +165,9 @@ input.artifact-date-input {
   background: var(--a-surface);
   color: var(--a-fg-strong);
 }
+.artifact-choice-item[data-empty] {
+  display: none;
+}
 .artifact-choice-item[data-disabled] {
   opacity: 0.45;
   cursor: default;

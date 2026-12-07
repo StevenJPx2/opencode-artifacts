@@ -1,6 +1,6 @@
 import "@ui-sdk/web/combobox"
 import type { Choice, ChoiceConfig, ChoiceOption } from "./choice.ts"
-import { appendAll, attachPopup, el } from "./dom.ts"
+import { appendAll, attachPopup, el, showCounts } from "./dom.ts"
 
 // A styled combobox for a long list: type to narrow it, pick with a click or Enter. With multiple,
 // picks show as chips in the field, each with a remove button. The popup shares the dropdown's
@@ -90,7 +90,7 @@ export function createCombobox(config: ChoiceConfig): Choice {
     config.onChange?.(value === null ? [] : Array.isArray(value) ? value : [value])
   })
   const setCounts = (counts: ReadonlyMap<string, number>) => {
-    for (const [value, element] of built.counts) element.textContent = String(counts.get(value) ?? 0)
+    showCounts(built.counts, counts)
   }
   return { element: root, setCounts }
 }
