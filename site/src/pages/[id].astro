@@ -1,0 +1,22 @@
+---
+import { env } from "cloudflare:workers"
+import { isValidId } from "../../../protocol.ts"
+import { handleWrite, loadForView } from "../artifacts.ts"
+import Artifact from "../layouts/Artifact.astro"
+import { legacyHeaders, pageHeaders } from "../security.ts"
+
+const { id } = Astro.params
+if (!isValidId(id)) return new Response("Not found", { status: 404 })
+
+const { method } = Astro.request
+const reading = (method === "GET" || method === "HEAD") && !Astro.url.searchParams.has("source")
+if (!reading) return handleWrite(env.ARTIFACTS, env.WRITE_TOKEN, id, Astro.request)
+
+const view = await loadForView(env.ARTIFACTS, id, (work) => Astro.locals.cfContext.waitUntil(work))
+if (!view) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } })
+if (view.kind === "legacy") return new Response(method === "HEAD" ? null : view.html, { headers: legacyHeaders(view.scriptHashes) })
+
+for (const [name, value] of await pageHeaders()) Astro.response.headers.set(name, value)
+const { artifact } = view
+---
+<Artifact title={artifact.title} theme={artifact.theme} headings={artifact.headings}><Fragment set:html={artifact.body} /></Artifact>

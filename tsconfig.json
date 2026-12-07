@@ -17,5 +17,5 @@
     "types": ["bun"]
   },
   "include": ["**/*.ts"],
-  "exclude": ["**/node_modules", "worker/cloudflare.config.ts", "worker/vite.config.ts"]
+  "exclude": ["**/node_modules", "site/dist", "site/.wrangler", "site/astro.config.ts"]
 }

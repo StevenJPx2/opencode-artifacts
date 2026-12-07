@@ -2,11 +2,11 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["host.ts", "site/src/layouts/Artifact.astro"],
-      "project": ["**/*.{ts,astro}", "!worker/**"]
+      "project": ["*.ts", "tools/**/*.ts", "skills/**/*.ts"]
     },
-    "worker": {
-      "entry": ["index.ts", "*.config.ts"]
+    "site": {
+      "entry": ["src/pages/**/*.astro", "src/render/ondine.*.ts"],
+      "project": ["src/**/*.{ts,astro}"]
     }
   }
 }

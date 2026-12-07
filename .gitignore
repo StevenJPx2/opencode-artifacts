@@ -4,3 +4,7 @@ node_modules/
 .DS_Store
 .cloudflare/
 site/.astro/
+site/dist/
+site/.wrangler/
+site/.dev.vars
+site/worker-configuration.d.ts

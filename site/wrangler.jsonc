@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "opencode-artifacts",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "binding": "ASSETS", "directory": "./dist" },
+  "routes": [{ "pattern": "at.stjhn.xyz", "custom_domain": true }],
+  "workers_dev": false,
+  // Artifacts and their rendered pages; the same namespace the previous Worker used.
+  "kv_namespaces": [{ "binding": "ARTIFACTS", "id": "431a5f3227ce43fabe5a90292812a948" }],
+  // WRITE_TOKEN is a secret: wrangler secret put WRITE_TOKEN (and .dev.vars locally).
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+}

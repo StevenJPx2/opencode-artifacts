@@ -1,53 +1,66 @@
-// The contract shared by the plugin, the local host and the Cloudflare Worker. Keep it free of
-// Node and Bun APIs: the Worker bundles this file too.
+// The contract between the plugin and the Worker (site/). Keep it free of Node and Bun APIs: the
+// Worker bundles this file too.
 
 export const ID_LENGTH = 6
-export const ID_HEX = `[0-9a-f]{${ID_LENGTH}}`
+const ID_HEX = `[0-9a-f]{${ID_LENGTH}}`
 const ID_PATTERN = new RegExp(`^${ID_HEX}$`)
-export const MAX_HTML_BYTES = 2_000_000
+const MAX_MARKDOWN_BYTES = 1_000_000
+export const MAX_TITLE_CHARS = 200
+export const MAX_IMAGES = 50
+export const MAX_IMAGE_BYTES = 100_000
+// Base64 of the largest image the page embeds (100 KB), with room to spare.
+const MAX_IMAGE_DATA_CHARS = 140_000
 
 export function isValidId(value: unknown): value is string {
   return typeof value === "string" && ID_PATTERN.test(value)
 }
 
-// Body of PUT /<id> on the Worker. expiresAt is epoch milliseconds. scriptHashes are the CSP
-// sources ("sha256-…") of the page's own inline scripts; no other script may run.
-export type PublishRequest = { html: string; scriptHashes: string[]; expiresAt: number }
+// A local image the plugin read for the Markdown: its bytes in base64, or why it could not be read.
+export type ImageUpload = { data: string } | { error: string }
 
-const MAX_SCRIPT_HASHES = 8
-const SCRIPT_HASH = /^sha256-[A-Za-z0-9+/]{43}=$/
-
-export function isScriptHashes(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) && value.length <= MAX_SCRIPT_HASHES && value.every((hash) => typeof hash === "string" && SCRIPT_HASH.test(hash))
-  )
+// Body of PUT /<id>. images are keyed by the src as written in the Markdown. expiresAt is epoch ms.
+export type PublishRequest = {
+  title: string
+  markdown: string
+  theme?: string | undefined
+  expiresAt: number
+  images: Record<string, ImageUpload>
 }
 
-export function htmlBytes(html: string): number {
-  return new TextEncoder().encode(html).byteLength
+// Something in the Markdown that could not render; line is the block's first line.
+export type Problem = { line: number | undefined; block: string | undefined; message: string }
+
+// Reply to PUT /<id>: the page is live, with problems shown as error boxes in it.
+export type PublishResponse = { problems: Problem[] }
+
+// Reply to GET /<id>?source: what an edit starts from.
+export type ArtifactSource = { title: string; markdown: string; theme: string | undefined; expiresAt: number }
+
+function utf8Bytes(text: string): number {
+  return new TextEncoder().encode(text).byteLength
+}
+
+function isImageUpload(value: unknown): value is ImageUpload {
+  if (typeof value !== "object" || value === null) return false
+  const { data, error } = value as Record<string, unknown>
+  return (typeof data === "string" && data.length <= MAX_IMAGE_DATA_CHARS) || typeof error === "string"
 }
 
 export function isPublishRequest(value: unknown): value is PublishRequest {
   if (typeof value !== "object" || value === null) return false
-  const { html, scriptHashes, expiresAt } = value as Record<string, unknown>
+  const { title, markdown, theme, expiresAt, images } = value as Record<string, unknown>
+  if (typeof images !== "object" || images === null || Array.isArray(images)) return false
+  const uploads = Object.values(images)
   return (
-    typeof html === "string" &&
-    htmlBytes(html) >= 1 &&
-    htmlBytes(html) <= MAX_HTML_BYTES &&
-    isScriptHashes(scriptHashes) &&
+    typeof title === "string" &&
+    title.length >= 1 &&
+    title.length <= MAX_TITLE_CHARS &&
+    typeof markdown === "string" &&
+    utf8Bytes(markdown) <= MAX_MARKDOWN_BYTES &&
+    (theme === undefined || typeof theme === "string") &&
     typeof expiresAt === "number" &&
-    Number.isFinite(expiresAt)
+    Number.isFinite(expiresAt) &&
+    uploads.length <= MAX_IMAGES &&
+    uploads.every(isImageUpload)
   )
-}
-
-// Only the listed inline scripts run, and pages make no network requests.
-export function securityHeaders(scriptHashes: readonly string[] = []): Headers {
-  const scripts = scriptHashes.length === 0 ? "'none'" : scriptHashes.map((hash) => "'" + hash + "'").join(" ")
-  return new Headers({
-    "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src ${scripts}; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
-  })
 }

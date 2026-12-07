@@ -1,7 +1,9 @@
 ---
 import TopBar from "../components/TopBar.astro"
 import Scrollspy from "../components/Scrollspy.astro"
-import { FAMILY_NAMES, resolveTheme } from "../../../render/theme.ts"
+import type { MarkdownHeading } from "@astrojs/markdown-remark"
+import { HEAD_SCRIPT } from "../head-script.ts"
+import { FAMILY_NAMES, isThemeName, resolveTheme } from "../render/theme.ts"
 import "../styles/palettes.css"
 import "../styles/base.css"
 import "../styles/code.css"
@@ -9,33 +11,24 @@ import "../styles/mermaid.css"
 import "../styles/image.css"
 import "../styles/lightbox.css"
 
-const { frontmatter, headings = [] } = Astro.props
-const { family, mode } = resolveTheme(frontmatter.theme)
+type Props = { title: string; theme: string | undefined; headings: MarkdownHeading[] }
+const { title, theme, headings } = Astro.props
+const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) ? theme : undefined)
 ---
 <!doctype html>
 <html lang="en" data-palette={family} data-mode={mode} data-palettes={FAMILY_NAMES.join(" ")}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{frontmatter.title}</title>
-<script is:inline>
-// Apply the reader's saved palette before the first paint; the picker script keeps it in sync.
-try {
-  var saved = JSON.parse(localStorage.getItem("artifact-theme") || "null")
-  var root = document.documentElement
-  if (saved && root.dataset.palettes.split(" ").indexOf(saved.palette) >= 0) {
-    root.dataset.palette = saved.palette
-    root.dataset.mode = saved.mode
-  }
-} catch (error) {}
-</script>
+<title>{title}</title>
+<script is:inline set:html={HEAD_SCRIPT}></script>
 </head>
 <body>
-<TopBar title={frontmatter.title} family={family} mode={mode} />
+<TopBar title={title} family={family} mode={mode} />
 <main class="artifact"><slot /></main>
 <Scrollspy headings={headings} />
 <script>
-  // One entry for all page chrome: the build bundles it into a single script that is inlined.
+  // One entry for all page chrome, bundled into a script served from /_astro.
   import "../chrome/index.ts"
 </script>
 </body>

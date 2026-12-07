@@ -7,7 +7,7 @@ export type ThemeName = Family | `${Family}-dark` | `${Family}-light`
 export type ResolvedTheme = { family: Family; mode: Mode }
 
 export const FAMILY_NAMES = Object.keys(FAMILIES) as Family[]
-export const DEFAULT_THEME: ThemeName = "gruvbox"
+const DEFAULT_THEME: ThemeName = "gruvbox"
 
 export function familyModes(family: Family): Mode[] {
   const modes: readonly Mode[] = FAMILIES[family].modes

@@ -1,10 +1,10 @@
 # opencode-artifacts
 
-OpenCode plugin that publishes Markdown as a styled, self-contained web page at a short link
+OpenCode plugin that publishes Markdown as a styled web page at a short link
 (`https://at.stjhn.xyz/<id>`). Agents send Markdown only; the page adds a palette picker, a
 contents rail, highlighted code with copy buttons, and Mermaid diagrams and charts drawn by Ondine.
 
-The plugin registers four tools (`artifact_publish`, `artifact_edit`, `artifact_status`, `artifact_delete`) and an
+The plugin registers three tools (`artifact_publish`, `artifact_edit`, `artifact_delete`) and an
 `artifacts` skill with the authoring guide (`skills/artifacts/SKILL.md`).
 
 ## Install
@@ -15,74 +15,62 @@ In `~/.config/opencode/opencode.jsonc`:
 "plugin": ["github:StevenJPx2/opencode-artifacts#main"]
 ```
 
-Public links need the Worker's write token at `~/.config/opencode/artifacts/worker-token`. Without it,
-artifacts are only available at the local preview URL.
+Publishing needs the Worker's write token at `~/.config/opencode/artifacts/worker-token`.
 
 ## Tool result
 
 ```json
 {
   "id": "23c5bf",
-  "status": "ready",
   "url": "https://at.stjhn.xyz/23c5bf",
-  "localUrl": "http://127.0.0.1:41783/__artifact/23c5bf",
   "expiresAt": 1797243142784,
   "problems": [{ "line": 12, "block": "mermaid1", "message": "Parse error on line 3: …" }]
 }
 ```
 
 `problems` lists every block that rendered as an error box (broken diagrams, missing or oversized
-images, remote images, scripts and frames). `warning` appears when the public upload failed.
+images, remote images, scripts and frames).
 
-Publish and edit wait up to 3 s (`OPENCODE_ARTIFACT_DEADLINE_MS`). A slower render returns
-`status: "generating"` with the URL and finishes in the background; `artifact_status` returns the final
-result. Builds run in a warm Astro process, so a typical publish takes about 0.75 s.
+## How it works
+
+The plugin is a thin client. It sends the Markdown, title, theme, expiry and any local images the
+Markdown names (read from disk, base64) to the Worker. The Worker (`site/`, Astro on Cloudflare)
+renders the Markdown, stores the source and the rendered body in Workers KV, and answers with the
+`problems`. Viewing a page wraps the stored body in the layout. A page rendered by an older deploy is
+rendered again when viewed, so rendering fixes reach every live artifact. Edits fetch the stored
+source (`GET /<id>?source`), change it, and send it again.
+
+Pages run only the head script (allowed by hash) and the bundled chrome from `/_astro`, and make no
+network requests.
 
 ## Layout
 
 | Path | Responsibility |
 | --- | --- |
 | `index.ts` | Plugin entry; registers the tools and the skill |
-| `tools/` | `artifact_publish`, `artifact_edit`, `artifact_status`, `artifact_delete` |
-| `jobs.ts` | The publish deadline: past it, a Generating… page and a background finish |
+| `tools/` | `artifact_publish`, `artifact_edit`, `artifact_delete` |
+| `images.ts` | Reads the local images the Markdown names, for the upload |
+| `remote.ts` | Talks to the Worker: publish, fetch source, delete |
+| `protocol.ts` | Ids, limits and the request and reply shapes shared with the Worker |
 | `skills/` | The `artifacts` skill |
-| `runtime.ts` | Starts the local host when needed, uploads to the Worker, builds the tool result |
-| `host.ts` | Host process entry: local preview server and startup sweep |
-| `server.ts` | Local preview routing and HTTP handler |
-| `store.ts` | Artifact records on disk: ids, validation, expiry |
-| `protocol.ts` | Ids, size limit, security headers and the upload body shared with the Worker |
-| `remote.ts` | Uploads to and deletes from the Worker |
-| `worker/` | Cloudflare Worker serving artifacts from Workers KV |
-| `render/` | Markdown to page: Astro build, extensions, themes (see `render/README.md`) |
-| `site/` | The page layout and its chrome: top bar, contents rail, scripts |
+| `site/` | The Worker: Astro app, routes, storage, rendering (see `site/src/render/README.md`) |
 
-## Public hosting
-
-Artifacts are rendered and kept on this Mac and previewed at `localUrl`. The public copy is uploaded
-to Workers KV and served by the Worker, so it stays up when the Mac is off. Edits can take up to
-about 60 s to reach every region. `OPENCODE_ARTIFACT_WORKER_URL` overrides the Worker's base URL.
-
-Pages run only their own scripts, allowed by SHA-256 hash in the Content-Security-Policy, and make no
-network requests. Pages are capped at 2 MB.
-
-### Deploying the Worker
+## Deploying the Worker
 
 ```sh
-cd worker && bun install
+cd site
 openssl rand -hex 32 > ~/.config/opencode/artifacts/worker-token && chmod 600 ~/.config/opencode/artifacts/worker-token
-CLOUDFLARE_ACCOUNT_ID=<account> bunx cf deploy --secrets-file <(printf 'WRITE_TOKEN=%s\n' "$(cat ~/.config/opencode/artifacts/worker-token)")
+npx wrangler secret put WRITE_TOKEN < ~/.config/opencode/artifacts/worker-token
+npm run deploy   # astro build && wrangler deploy
 ```
 
-`cf deploy` creates the KV namespace and attaches the `at.stjhn.xyz` custom domain, so the domain
-must not already have a DNS record.
-
-Local development: `printf 'WRITE_TOKEN=dev\n' > worker/.env && cd worker && bunx cf dev`.
+Run Wrangler with Node; it cannot run under Bun. Local development: `printf 'WRITE_TOKEN=dev\n' > site/.dev.vars && cd site && npx astro dev`.
+`OPENCODE_ARTIFACT_WORKER_URL` points the plugin at another Worker.
 
 ## Checks
 
 ```sh
 bun run check   # vp check: format, lint, type check; warnings fail
-bun run test    # vp test on the Bun runtime
+bun run test    # vp test on Node; builds the site and runs it with wrangler dev
 bunx knip       # unused files, exports and dependencies
-(cd worker && bun test)
 ```

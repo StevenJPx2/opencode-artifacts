@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process"
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -90,22 +91,18 @@ export async function findOverflows(
   try {
     const page = join(directory, "harness.html")
     writeFileSync(page, harnessPage(cases, widths))
-    const chromeProcess = Bun.spawn(
-      [
-        chrome,
-        "--headless=new",
-        "--disable-gpu",
-        "--hide-scrollbars",
-        "--user-data-dir=" + join(directory, "profile"),
-        "--virtual-time-budget=10000",
-        "--dump-dom",
-        "file://" + page,
-      ],
-      { stdout: "pipe", stderr: "ignore" },
+    const args = [
+      "--headless=new",
+      "--disable-gpu",
+      "--hide-scrollbars",
+      "--user-data-dir=" + join(directory, "profile"),
+      "--virtual-time-budget=10000",
+      "--dump-dom",
+      "file://" + page,
+    ]
+    const dom = await new Promise<string>((resolve, reject) =>
+      execFile(chrome, args, { timeout: 60_000, maxBuffer: 64_000_000 }, (error, stdout) => (error ? reject(error) : resolve(stdout))),
     )
-    const timeout = setTimeout(() => chromeProcess.kill(), 60_000)
-    const dom = await new Response(chromeProcess.stdout).text()
-    clearTimeout(timeout)
 
     const json = dom.match(/<pre id="result">([^<]*)<\/pre>/)?.[1]
     if (!json) throw new Error("layout harness produced no measurements")

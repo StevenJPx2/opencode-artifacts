@@ -1,19 +1,22 @@
 import { defineConfig } from "vite-plus"
 
+const GENERATED = ["site/dist/**", "site/.wrangler/**", "site/.astro/**", "site/worker-configuration.d.ts"]
+
 export default defineConfig({
   fmt: {
     semi: false,
     printWidth: 140,
-    ignorePatterns: ["worker/.cloudflare/**", "**/*.md"],
+    ignorePatterns: [...GENERATED, "**/*.md"],
   },
   lint: {
-    ignorePatterns: ["worker/.cloudflare/**"],
+    ignorePatterns: GENERATED,
     options: { typeAware: true, typeCheck: true },
   },
   test: {
     include: ["**/*.test.ts"],
-    exclude: ["**/node_modules/**", "worker/**"],
-    // Layout tests start headless Chrome and build many pages.
+    globalSetup: ["site/test/worker-setup.ts"],
+    exclude: ["**/node_modules/**", ...GENERATED],
+    // Layout tests start headless Chrome.
     testTimeout: 120_000,
     hookTimeout: 120_000,
   },

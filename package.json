@@ -2,20 +2,17 @@
   "name": "opencode-artifacts",
   "version": "0.0.0",
   "private": true,
+  "workspaces": [
+    "site"
+  ],
   "type": "module",
   "main": "index.ts",
   "scripts": {
     "check": "vp check --deny-warnings",
-    "test": "bun --bun vp test"
+    "test": "vp test"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "7.3.10",
-    "@opencode/plugin": "2.0.12",
-    "@pierre/highlights": "0.6.0",
-    "@ui-sdk/core": "0.1.0-beta.24",
-    "@ui-sdk/web": "0.1.0-beta.23",
-    "astro": "7.4.14",
-    "ondine": "0.0.3"
+    "@opencode/plugin": "2.0.12"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

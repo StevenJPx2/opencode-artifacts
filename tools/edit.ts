@@ -1,22 +1,16 @@
-import { composeContent, type ArtifactContent } from "../render/document.ts"
+import { collectImages } from "../images.ts"
 import { isValidId } from "../protocol.ts"
-import { finishWithin, jobState } from "../jobs.ts"
-import { contentProps } from "../runtime.ts"
-import { DEFAULT_TTL_MINUTES, readRecord, validateInput, type ArtifactRecord } from "../store.ts"
+import { fetchSource, pushArtifact, remoteConfig, remoteUrl } from "../remote.ts"
+import { chooseMarkdown, contentProps, expiresAfter, type ArtifactContent } from "./content.ts"
+import { checkTitle } from "./publish.ts"
 
 type Patch = { search: string; replace: string }
 
-type EditArgs = ArtifactContent & {
-  id: string
-  title?: string
-  ttlMinutes?: number
-  patch?: Patch
-}
+type EditArgs = ArtifactContent & { id: string; title?: string; ttlMinutes?: number; patch?: Patch }
 
-export function replaceFirst(value: string, search: string, replacement: string): string {
+function replaceFirst(value: string, search: string, replacement: string): string {
   const index = value.indexOf(search)
   if (index === -1) throw new Error("patch search text not found")
-
   return value.slice(0, index) + replacement + value.slice(index + search.length)
 }
 
@@ -42,44 +36,22 @@ export const editTool = {
     additionalProperties: false,
   },
   async execute(raw: unknown) {
-    const { id, title, ttlMinutes, patch, ...content } = raw as EditArgs
+    const { id, title, ttlMinutes, patch, theme, ...content } = raw as EditArgs
     if (!isValidId(id)) throw new Error("invalid artifact id")
-
-    if (jobState(id)?.status === "generating")
-      throw new Error("artifact is still generating; call artifact_status and edit once it is ready")
-    const current = readRecord(id)
-    if (!current) throw new Error("artifact not found or expired")
-    // Artifacts published as HTML before Markdown became the only format stay served until they expire.
-    if (current.markdown === undefined)
-      throw new Error("this artifact was published as HTML and can no longer be edited; publish a new Markdown artifact instead")
-
-    const hasContent = Object.values(content).some((value) => value !== undefined)
-    if (patch !== undefined && hasContent) throw new Error("provide either patch or file/markdown/theme, not both")
-    if (title === undefined && ttlMinutes === undefined && !hasContent && patch === undefined) {
+    const hasContent = content.file !== undefined || content.markdown !== undefined
+    if (patch !== undefined && hasContent) throw new Error("provide either patch or file/markdown, not both")
+    if (title === undefined && ttlMinutes === undefined && theme === undefined && !hasContent && patch === undefined) {
       throw new Error("provide a title, file, markdown, theme, patch, or ttlMinutes change")
     }
 
+    const remote = remoteConfig()
+    const current = await fetchSource(remote, id)
     const nextTitle = title ?? current.title
-    const markdown = patch ? replaceFirst(current.markdown, patch.search, patch.replace) : undefined
-    validateInput(nextTitle, " ", ttlMinutes ?? DEFAULT_TTL_MINUTES)
-    const result = await finishWithin({ id }, async () => {
-      const next = await composeContent(
-        markdown !== undefined ? { markdown } : content,
-        { markdown: current.markdown, theme: current.theme },
-        nextTitle,
-      )
-      validateInput(nextTitle, next.html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
-      const expiresAt = ttlMinutes === undefined ? current.expiresAt : Date.now() + ttlMinutes * 60_000
-      const record: ArtifactRecord = {
-        title: nextTitle,
-        html: next.html,
-        scriptHashes: next.scriptHashes,
-        markdown: next.markdown,
-        theme: next.theme,
-        expiresAt,
-      }
-      return { record, problems: next.problems }
-    })
-    return { content: result }
+    checkTitle(nextTitle)
+    const markdown = patch ? replaceFirst(current.markdown, patch.search, patch.replace) : chooseMarkdown(content, current.markdown)
+    const expiresAt = ttlMinutes === undefined ? current.expiresAt : expiresAfter(ttlMinutes)
+    const request = { title: nextTitle, markdown, theme: theme ?? current.theme, expiresAt, images: collectImages(markdown) }
+    const { problems } = await pushArtifact(remote, id, request, false)
+    return { content: JSON.stringify({ id, url: remoteUrl(remote, id), expiresAt, problems }) }
   },
 } as const

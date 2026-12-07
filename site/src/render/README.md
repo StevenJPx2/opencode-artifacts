@@ -1,0 +1,66 @@
+# render
+
+Turns an artifact's Markdown into the HTML inside the page's `<main>`, its headings and its problems.
+Runs in the Worker; `src/pages/[id].astro` wraps the result in `src/layouts/Artifact.astro`.
+
+| Module | Responsibility |
+| --- | --- |
+| `render.ts` | `renderBody`: Markdown and uploaded images → body HTML, headings, problems |
+| `extension.ts` | The `Extension` type and `remarkExtensions`, the remark plugin that hands fences and images to extensions |
+| `extensions/index.ts` | `EXTENSIONS`: the extensions every page uses, in priority order |
+| `extensions/mermaid.ts` | ` ```mermaid ` fences (diagrams and charts) → inline SVG via Ondine |
+| `ondine.workerd.ts`, `ondine.node.ts` | Ondine for the Worker (precompiled WebAssembly) and for Node; `#ondine` picks one |
+| `extensions/image.ts` | Local `![alt](path)` images, uploaded by the plugin → embedded data URIs with a caption |
+| `extensions/code.ts` | Every other code block → `@pierre/highlights` colours for all palettes, language label, copy button |
+| `lightbox.ts` | Full-screen view markup for diagrams; `src/chrome/lightbox.ts` opens and closes it |
+| `theme.ts`, `palettes.ts` | Palette families, their modes and theme names (colours are in `src/styles/palettes.css`) |
+| `escape.ts` | HTML escaping |
+| `layout-harness.ts` | Loads pages in headless Chrome at phone to desktop widths and reports anything wider than the screen |
+
+Around it in `src/`: `artifacts.ts` (auth, KV records, re-render on deploy, legacy pages),
+`security.ts` and `head-script.ts` (CSP), and the page chrome in `layouts/`, `components/` and `chrome/`.
+
+## Scripts and CSP
+
+Pages run the layout's inline head script (applies the saved palette before first paint), allowed by
+its hash, and the bundled chrome module from `/_astro` (`'self'`). A `<script>` in Markdown does not run.
+
+## Themes
+
+Every page carries every palette family; `<html data-palette data-mode>` selects one, so readers
+switch without a rebuild. A theme name is a family (`gruvbox`, follows light/dark) or a family plus
+`-dark`/`-light`. Add a family by adding it to `FAMILIES` in `palettes.ts`, its colours to
+`site/src/styles/palettes.css`, and its syntax themes to `SYNTAX` in `extensions/code.ts` and
+`site/src/styles/code.css`.
+
+## Styles
+
+All CSS lives in `site/src/styles/*.css`, imported by the layout and components; Astro bundles and
+minifies it. Styles use the `--a-*` variables, never concrete colours.
+
+## Extensions
+
+`remarkExtensions` walks the Markdown tree in document order:
+
+- **Fences**: a `code` node whose language an extension claims in `fences` gets that handler's HTML.
+- **Code**: any other `code` node goes to the first extension with a `code` handler.
+- **Images**: each `image` handler is tried in order; `undefined` passes the image on. An image alone in
+  its paragraph replaces the paragraph, so figures are not wrapped in `<p>`.
+
+```ts
+import type { Extension } from "../extension.ts"
+
+export const callout: Extension = {
+  name: "callout",
+  fences: {
+    callout: (source, ctx) => '<aside id="' + ctx.nextId("callout") + '" class="callout">' + escapeHtml(source) + "</aside>",
+  },
+}
+```
+
+Its styles go in `site/src/styles/callout.css`, imported by `Artifact.astro`. Add it to `EXTENSIONS` and give it a fixture in `layout.test.ts`; that test fails for an extension without one.
+
+## Checks
+
+Run from the repository root: `bun run test` builds the site, starts it with `wrangler dev`, and
+publishes test documents to it (`test/worker.ts`).

@@ -1,4 +1,4 @@
-import { render as renderDiagram, RenderError } from "ondine/compiler"
+import { renderDiagram, RenderError } from "#ondine"
 import { escapeHtml } from "../escape.ts"
 import type { Extension, RenderContext } from "../extension.ts"
 

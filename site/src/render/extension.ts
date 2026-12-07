@@ -1,3 +1,5 @@
+import type { ImageUpload } from "../../../protocol.ts"
+
 // Something in the Markdown that could not render. The page shows it in place; the tool result
 // lists it so the agent can fix the source. line is the block's first line in the Markdown.
 export type Problem = { line: number | undefined; block: string | undefined; message: string }
@@ -7,6 +9,8 @@ export type RenderContext = {
   nextId(prefix: string): string
   // Records a problem with the block being rendered; block is the id of its error box, if any.
   report(message: string, block?: string): void
+  // A local image the plugin uploaded with the Markdown, by its src as written.
+  uploaded(src: string): ImageUpload | undefined
 }
 
 type MarkdownImage = { src: string; alt: string }
@@ -37,7 +41,7 @@ type MdNode = {
 
 type WalkContext = RenderContext & { line: number | undefined }
 
-function createContext(problems: Problem[]): WalkContext {
+function createContext(problems: Problem[], images: Readonly<Record<string, ImageUpload>>): WalkContext {
   const counters = new Map<string, number>()
   const ctx: WalkContext = {
     line: undefined,
@@ -48,6 +52,9 @@ function createContext(problems: Problem[]): WalkContext {
     },
     report(message, block) {
       problems.push({ line: ctx.line, block, message })
+    },
+    uploaded(src) {
+      return Object.hasOwn(images, src) ? images[src] : undefined
     },
   }
   return ctx
@@ -93,6 +100,10 @@ async function visit(node: MdNode, extensions: readonly Extension[], ctx: WalkCo
 
 // A remark plugin: walks the Markdown tree in document order and swaps claimed fences and images
 // for the HTML their extension returns. Problems the extensions report are appended to problems.
-export function remarkExtensions(extensions: readonly Extension[], problems: Problem[] = []) {
-  return () => (tree: MdNode) => visit(tree, extensions, createContext(problems))
+export function remarkExtensions(
+  extensions: readonly Extension[],
+  problems: Problem[] = [],
+  images: Readonly<Record<string, ImageUpload>> = {},
+) {
+  return () => (tree: MdNode) => visit(tree, extensions, createContext(problems, images))
 }
