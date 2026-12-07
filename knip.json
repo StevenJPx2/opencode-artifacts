@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["host.ts", "site/src/layouts/Artifact.astro"],
+      "project": ["**/*.{ts,astro}", "!worker/**"],
+      "ignoreBinaries": ["cloudflared"]
+    },
+    "worker": {
+      "entry": ["index.ts", "*.config.ts"]
+    }
+  }
+}

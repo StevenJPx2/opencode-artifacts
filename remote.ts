@@ -9,7 +9,7 @@ const REQUEST_TIMEOUT_MS = 10_000
 // Publishing through the Worker is on when its write token file exists.
 export type Remote = { baseUrl: string; token: string }
 
-export function workerTokenFile(): string {
+function workerTokenFile(): string {
   const configHome = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config")
   return process.env.OPENCODE_ARTIFACT_WORKER_TOKEN_FILE ?? join(configHome, "opencode", "artifacts", "worker-token")
 }

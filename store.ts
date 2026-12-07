@@ -6,8 +6,8 @@ import { ID_LENGTH, MAX_HTML_BYTES, htmlBytes, isValidId } from "./protocol.ts"
 import { isThemeName, type ThemeName } from "./render/theme.ts"
 
 export const DEFAULT_TTL_MINUTES = 240
-export const MIN_TTL_MINUTES = 1
-export const MAX_TITLE_CHARS = 200
+const MIN_TTL_MINUTES = 1
+const MAX_TITLE_CHARS = 200
 
 // Stored flat so records written by earlier versions still load.
 export type ArtifactRecord = {
@@ -71,7 +71,7 @@ export function isExpired(record: Pick<ArtifactRecord, "expiresAt">, now = Date.
   return record.expiresAt <= now
 }
 
-export function artifactDirectory(): string {
+function artifactDirectory(): string {
   return join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "opencode-artifacts")
 }
 

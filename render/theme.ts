@@ -96,7 +96,7 @@ export function themeVariables(): string {
 const MONO = "'JetBrains Mono', Menlo, Monaco, monospace"
 
 // Body-only artifacts get a small readable baseline written against the --a-* variables.
-export const BASE_STYLES = `
+const BASE_STYLES = `
 :root {
   background: var(--a-bg);
   color: var(--a-fg);

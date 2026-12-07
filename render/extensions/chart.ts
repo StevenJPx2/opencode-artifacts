@@ -4,8 +4,8 @@ import { escapeHtml } from "../escape.ts"
 import type { Extension } from "../extension.ts"
 import { roleVariable, SERIES_ROLES, type Palette } from "../theme.ts"
 
-export const MAX_CHART_SOURCE_CHARS = 50_000
-export const MAX_CHART_SVG_CHARS = 400_000
+const MAX_CHART_SOURCE_CHARS = 50_000
+const MAX_CHART_SVG_CHARS = 400_000
 
 const MONO = "'JetBrains Mono', Menlo, Monaco, monospace"
 
@@ -101,7 +101,7 @@ function parseSpec(source: string): Record<string, unknown> {
   return spec as Record<string, unknown>
 }
 
-export async function renderChart(source: string, id: string): Promise<string> {
+async function renderChart(source: string, id: string): Promise<string> {
   const trimmed = source.trim()
   if (trimmed.length === 0) return errorBlock(id, "empty chart")
   if (trimmed.length > MAX_CHART_SOURCE_CHARS) return errorBlock(id, `source exceeds ${MAX_CHART_SOURCE_CHARS} characters`)

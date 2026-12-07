@@ -1,7 +1,7 @@
 import { ID_HEX, securityHeaders } from "./protocol.ts"
 import { readRecord } from "./store.ts"
 
-export const DEFAULT_PORT = 41783
+const DEFAULT_PORT = 41783
 export const ARTIFACT_HOST = "at.stjhn.xyz"
 export const HEALTH_SERVICE = "opencode-artifacts"
 export const LOCAL_ARTIFACT_PATH = "/__artifact"

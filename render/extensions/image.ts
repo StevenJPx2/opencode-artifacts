@@ -40,7 +40,7 @@ function decodePath(src: string): string {
 }
 
 // Embeds a local image file as a data URI figure; remote URLs are left to the page.
-export function embedLocalImage(alt: string, src: string, id: string): string {
+function embedLocalImage(alt: string, src: string, id: string): string {
   const path = decodePath(src)
   const extension = extname(path).toLowerCase()
   const mime = IMAGE_MIME[extension]

@@ -3,7 +3,7 @@ export type RenderContext = {
   nextId(prefix: string): string
 }
 
-export type MarkdownImage = { src: string; alt: string }
+type MarkdownImage = { src: string; alt: string }
 
 // A Markdown extension owns some fenced code languages and/or images, plus the CSS they need.
 // Handlers return finished HTML (or a promise of it); an image handler returns undefined to leave

@@ -10,7 +10,7 @@ let tunnelProcess: ChildProcess | undefined
 let restartTimer: ReturnType<typeof setTimeout> | undefined
 let restartDelay = INITIAL_RESTART_DELAY_MS
 
-export function tunnelTokenFile(): string | undefined {
+function tunnelTokenFile(): string | undefined {
   const configHome = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config")
   const path = process.env.OPENCODE_ARTIFACT_TUNNEL_TOKEN_FILE ?? join(configHome, "opencode", "artifacts", "tunnel-token")
 

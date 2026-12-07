@@ -3,7 +3,7 @@ import { escapeHtml } from "../escape.ts"
 import type { Extension } from "../extension.ts"
 
 export const MAX_MERMAID_SOURCE_CHARS = 10_000
-export const MAX_MERMAID_SVG_CHARS = 400_000
+const MAX_MERMAID_SVG_CHARS = 400_000
 
 function errorBlock(id: string, message: string): string {
   return `<figure id="${escapeHtml(id)}" class="artifact-mermaid artifact-mermaid-error artifact-error" role="alert">Mermaid diagram could not be rendered: ${escapeHtml(message)}</figure>`
@@ -17,7 +17,7 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function renderMermaid(source: string, id: string): string {
+function renderMermaid(source: string, id: string): string {
   const trimmed = source.trim()
   if (trimmed.length === 0) return errorBlock(id, "empty diagram")
   if (trimmed.length > MAX_MERMAID_SOURCE_CHARS) {
