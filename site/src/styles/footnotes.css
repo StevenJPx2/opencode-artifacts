@@ -1,0 +1,82 @@
+/* Footnotes: set apart at the bottom on a darker panel, and previewed in a card from their marks. */
+section.footnotes {
+  margin-top: 3rem;
+  padding: 1rem 1.25rem 0.5rem;
+  font-size: 0.85rem;
+  color: var(--a-fg);
+  background: color-mix(in oklab, var(--a-bg), black 22%);
+  border-top: 1px solid var(--a-border-strong);
+}
+/* The renderer's "Footnotes" heading is for screen readers; the panel shows its own small label. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+section.footnotes::before {
+  content: "footnotes";
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--a-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+[data-mode="light"] section.footnotes {
+  background: color-mix(in oklab, var(--a-bg), black 5%);
+}
+section.footnotes ol {
+  margin: 0;
+  padding-left: 2.5ch;
+}
+section.footnotes li:target {
+  outline: 1px solid var(--a-accent);
+  outline-offset: 0.25rem;
+}
+.data-footnote-backref {
+  text-decoration: none;
+}
+a[data-footnote-ref] {
+  padding: 0 0.2ch;
+  text-decoration: none;
+}
+a[data-footnote-ref]::before {
+  content: "[";
+}
+a[data-footnote-ref]::after {
+  content: "]";
+}
+.artifact-footnote-card {
+  z-index: 60;
+  box-sizing: border-box;
+  max-width: min(40ch, var(--available-width));
+  padding: 0.6rem 0.9rem;
+  font-size: 0.85rem;
+  color: var(--a-fg);
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.artifact-footnote-card[data-starting-style],
+.artifact-footnote-card[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.artifact-footnote-card > :first-child {
+  margin-top: 0;
+}
+.artifact-footnote-card > :last-child {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .artifact-footnote-card {
+    transition: opacity 150ms ease;
+    transform: none;
+  }
+}

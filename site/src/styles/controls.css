@@ -2,7 +2,7 @@
    Fields share one look with text boxes; popups share one look with the theme menu. */
 /* Every popup (menus, dropdowns, calendars, pickers) starts hidden in its markup and stays out of
    sight until its script opens it, so none flashes open while the page loads. */
-:is(ui-menu-content, ui-select-content, ui-combobox-content, ui-date-picker-content, ui-popover-content)[hidden] {
+:is(ui-menu-content, ui-hover-card-content, ui-select-content, ui-combobox-content, ui-date-picker-content, ui-popover-content)[hidden] {
   display: none;
 }
 
