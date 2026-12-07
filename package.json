@@ -15,9 +15,7 @@
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/web": "0.1.0-beta.23",
     "astro": "7.4.14",
-    "ondine": "0.0.3",
-    "vega": "6.4.0",
-    "vega-lite": "6.5.0"
+    "ondine": "0.0.3"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

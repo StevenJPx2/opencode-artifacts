@@ -123,8 +123,8 @@ describe("artifact extensions", () => {
       "  A -->", // 5
       F, // 6
       "", // 7
-      F + "chart", // 8
-      '{ "data": { "url": "https://example.com/x.csv" }, "mark": "bar" }', // 9
+      F + "mermaid", // 8
+      "notadiagram", // 9
       F, // 10
       "", // 11
       "![missing](" + join(cacheRoot, "missing.png") + ")", // 12
@@ -136,12 +136,12 @@ describe("artifact extensions", () => {
     const { problems } = await renderPage(markdown)
     expect(problems.map(({ line, block }) => [line, block])).toEqual([
       [3, "mermaid1"],
-      [8, "chart1"],
+      [8, "mermaid2"],
       [12, "image1"],
       [14, undefined],
     ])
     expect(problems[0]?.message).toContain("Parse error")
-    expect(problems[1]?.message).toContain("inline data")
+    expect(problems[1]?.message).not.toBe("")
     expect(problems[2]?.message).toContain("could not read image")
     expect(problems[3]?.message).toContain("remote image https://example.com/x.png is not loaded")
     expect((await renderPage("# Clean")).problems).toEqual([])
@@ -305,53 +305,6 @@ describe("artifact markdown images", () => {
     expect(html).toContain("<figcaption>Chart</figcaption>")
     expect(html).toContain("ondine-flowchart")
     expect(html).toContain("<svg")
-  })
-})
-
-describe("artifact charts", () => {
-  const spec = (extra: Record<string, unknown> = {}) =>
-    JSON.stringify({
-      title: "Revenue <by> region",
-      data: {
-        values: [
-          { region: "North", revenue: 28, year: "2025" },
-          { region: "South", revenue: 55, year: "2026" },
-        ],
-      },
-      mark: "bar",
-      encoding: { x: { field: "region", type: "nominal" }, y: { field: "revenue", type: "quantitative" }, color: { field: "year" } },
-      ...extra,
-    })
-
-  test("renders a Vega-Lite fence as a themed SVG in a captioned box", async () => {
-    const html = await renderMarkdown(F + "chart\n" + spec() + "\n" + F)
-    expect(html).toContain('<figure id="chart1" class="artifact-chart artifact-zoom">')
-    expect(html).toContain("<figcaption>Revenue &#x3C;by> region</figcaption>")
-    expect(html).toContain("<svg")
-    expect(html).toContain("fill:var(--a-series-1)")
-    expect(html).toContain("fill:var(--a-series-2)")
-    expect(html).toContain("var(--a-muted)")
-    expect(html).not.toMatch(/#c0ffe/)
-    // Content stays script-free; only the page chrome carries scripts.
-    expect(html.slice(html.indexOf("<main"), html.indexOf("</main>"))).not.toContain("<script")
-    expect(html).toContain(".artifact-chart {")
-  })
-
-  test("numbers several charts in order", async () => {
-    const html = await renderMarkdown([1, 2].map(() => F + "chart\n" + spec() + "\n" + F).join("\n\n"))
-    expect([...html.matchAll(/<figure id="(chart\d)"/g)].map((match) => match[1])).toEqual(["chart1", "chart2"])
-  })
-
-  test("refuses to load data from URLs", async () => {
-    const html = await renderMarkdown(F + "chart\n" + spec({ data: { url: "https://example.com/data.json" } }) + "\n" + F)
-    expect(html).toContain("artifact-chart-error")
-    expect(html).toContain("inline data")
-  })
-
-  test("contains invalid JSON in a visible error block", async () => {
-    const html = await renderMarkdown(F + "chart\n{ nope\n" + F)
-    expect(html).toContain("artifact-chart-error")
-    expect(html).not.toContain("<svg")
   })
 })
 

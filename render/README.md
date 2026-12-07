@@ -8,11 +8,10 @@ Turns an artifact's Markdown into one self-contained HTML page, plus the CSP has
 | `astro.ts` | `buildPage`: builds one page with Astro in a child process; inlines scripts and CSS; `scriptHash` |
 | `extension.ts` | The `Extension` type and `remarkExtensions`, the remark plugin that hands fences and images to extensions |
 | `extensions/index.ts` | `EXTENSIONS`: the extensions every page uses, in priority order |
-| `extensions/mermaid.ts` | ` ```mermaid ` fences → inline SVG via Ondine |
-| `extensions/chart.ts` | ` ```chart ` fences (Vega-Lite JSON, inline data only) → palette-coloured SVG in a captioned box |
+| `extensions/mermaid.ts` | ` ```mermaid ` fences (diagrams and charts) → inline SVG via Ondine |
 | `extensions/image.ts` | Local `![alt](path)` images → embedded data URIs with a caption |
 | `extensions/code.ts` | Every other code block → `@pierre/highlights` colours for all palettes, language label, copy button |
-| `lightbox.ts` | Script-free full-screen view for diagrams and charts (`:target`) |
+| `lightbox.ts` | Script-free full-screen view for diagrams (`:target`) |
 | `theme.ts`, `palettes.ts` | Palette families, theme names, and the base stylesheet, all through `--a-*` variables |
 | `escape.ts` | HTML escaping |
 | `layout-harness.ts` | Loads pages in headless Chrome at phone to desktop widths and reports anything wider than the screen |

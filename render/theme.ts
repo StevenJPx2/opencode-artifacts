@@ -16,16 +16,7 @@ export type Palette = {
   accent: string
   line: string
   danger: string
-  // Distinct colours for chart series, in order.
-  series1: string
-  series2: string
-  series3: string
-  series4: string
-  series5: string
-  series6: string
 }
-
-export const SERIES_ROLES = ["series1", "series2", "series3", "series4", "series5", "series6"] as const
 
 export type Family = keyof typeof FAMILIES
 export type Mode = "auto" | "dark" | "light"
@@ -62,10 +53,6 @@ export function resolveTheme(name: ThemeName = DEFAULT_THEME): ResolvedTheme {
 
 function kebab(role: string): string {
   return role.replace(/[A-Z]|\d+/g, (part) => `-${part.toLowerCase()}`)
-}
-
-export function roleVariable(role: keyof Palette): string {
-  return `var(--a-${kebab(role)})`
 }
 
 function paletteVariables(palette: Palette): string {

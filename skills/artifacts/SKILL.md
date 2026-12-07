@@ -50,20 +50,18 @@ flowchart LR
 
 ## Charts
 
-A ````chart` fence holds a Vega-Lite JSON spec, drawn as SVG in the page's palette. Data must be
-inline in `data.values`: any `url` is refused. Leave colours out; series take palette colours
-automatically. A `title` becomes the chart's caption. Limit: 50,000 characters.
+Charts are Mermaid too, drawn in the page palette: pie, `xychart-beta` (bars and lines),
+`sankey-beta`, `radar-beta` and `quadrantChart`. Data goes inline in the fence.
 
-``````markdown
-```chart
-{
-  "title": "Requests per day",
-  "data": { "values": [{ "day": "Mon", "n": 120 }, { "day": "Tue", "n": 180 }] },
-  "mark": "bar",
-  "encoding": { "x": { "field": "day", "type": "nominal" }, "y": { "field": "n", "type": "quantitative" } }
-}
+````markdown
+```mermaid
+xychart-beta
+  title "Requests per day"
+  x-axis [Mon, Tue, Wed]
+  y-axis "Requests" 0 --> 200
+  bar [120, 180, 150]
 ```
-``````
+````
 
 ## Images
 
@@ -79,11 +77,11 @@ family has it (`tokyo-night` is dark only).
 
 ## Errors
 
-A diagram, chart or image that cannot render becomes a visible error block in the page instead of
+A diagram or image that cannot render becomes a visible error block in the page instead of
 failing the publish. The tool result lists each one in `problems`:
 
 ```json
-"problems": [{ "line": 12, "block": "chart1", "message": "JSON Parse error: Expected '}'" }]
+"problems": [{ "line": 12, "block": "mermaid1", "message": "Parse error on line 3: ... got 'EOF'" }]
 ```
 
 `line` is the block's first line in your Markdown and `block` is the error box's id (absent for a

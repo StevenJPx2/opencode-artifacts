@@ -65,21 +65,12 @@ const manyColumns = (columns: number) =>
   Array.from({ length: columns }, (_, i) => (i === 3 ? "a long note that keeps going and going and going" : "value " + i)).join(" | ") +
   " |"
 
-const wideChart = JSON.stringify({
-  title: "Wide chart with a very long title that should be clipped rather than widen the page",
-  width: 1600,
-  data: { values: Array.from({ length: 40 }, (_, i) => ({ label: "category number " + i, value: (i * 7) % 23 })) },
-  mark: "bar",
-  encoding: { x: { field: "label", type: "nominal" }, y: { field: "value", type: "quantitative" } },
-})
-
 const wideMermaid =
   "flowchart LR\n" + Array.from({ length: 14 }, (_, i) => "  N" + i + "[Step number " + i + "] --> N" + (i + 1)).join("\n")
 
 // Worst-case Markdown for each extension, keyed by extension name.
 const EXTENSION_FIXTURES: Record<string, () => string> = {
   mermaid: () => F + "mermaid\n" + wideMermaid + "\n" + F,
-  charts: () => F + "chart\n" + wideChart + "\n" + F,
   code: () =>
     F + "python\n" + ("x = " + "[1, 2, 3] + ".repeat(40) + "[]\n").repeat(3) + F + "\n\n" + F + "\n" + "unlabelled".repeat(40) + "\n" + F,
   "local-images": () => {

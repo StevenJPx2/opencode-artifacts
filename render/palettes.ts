@@ -18,12 +18,6 @@ const GRUVBOX_DARK: Palette = {
   accent: "#b8bb26",
   line: "#83a598",
   danger: "#fb4934",
-  series1: "#fabd2f",
-  series2: "#83a598",
-  series3: "#b8bb26",
-  series4: "#d3869b",
-  series5: "#8ec07c",
-  series6: "#fe8019",
 }
 
 const GRUVBOX_LIGHT: Palette = {
@@ -41,12 +35,6 @@ const GRUVBOX_LIGHT: Palette = {
   accent: "#79740e",
   line: "#076678",
   danger: "#9d0006",
-  series1: "#b57614",
-  series2: "#076678",
-  series3: "#79740e",
-  series4: "#8f3f71",
-  series5: "#427b58",
-  series6: "#af3a03",
 }
 
 const CATPPUCCIN_MOCHA: Palette = {
@@ -64,12 +52,6 @@ const CATPPUCCIN_MOCHA: Palette = {
   accent: "#a6e3a1",
   line: "#89b4fa",
   danger: "#f38ba8",
-  series1: "#f9e2af",
-  series2: "#89b4fa",
-  series3: "#a6e3a1",
-  series4: "#f5c2e7",
-  series5: "#94e2d5",
-  series6: "#fab387",
 }
 
 const CATPPUCCIN_LATTE: Palette = {
@@ -87,12 +69,6 @@ const CATPPUCCIN_LATTE: Palette = {
   accent: "#40a02b",
   line: "#1e66f5",
   danger: "#d20f39",
-  series1: "#df8e1d",
-  series2: "#1e66f5",
-  series3: "#40a02b",
-  series4: "#ea76cb",
-  series5: "#179299",
-  series6: "#fe640b",
 }
 
 const TOKYO_NIGHT: Palette = {
@@ -110,12 +86,6 @@ const TOKYO_NIGHT: Palette = {
   accent: "#9ece6a",
   line: "#7aa2f7",
   danger: "#f7768e",
-  series1: "#e0af68",
-  series2: "#7aa2f7",
-  series3: "#9ece6a",
-  series4: "#bb9af7",
-  series5: "#7dcfff",
-  series6: "#ff9e64",
 }
 
 // A family lists the schemes it has; one with both follows the reader's light/dark setting by default.

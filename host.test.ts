@@ -159,11 +159,11 @@ describe("artifact host helpers", () => {
     process.env.OPENCODE_ARTIFACT_PORT = String(server.port)
     process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL = "http://127.0.0.1:" + server.port
     try {
-      const raw = await publishTool.execute({ title: "Problems", markdown: "# Title\n\n" + F + "chart\n{ oops }\n" + F })
+      const raw = await publishTool.execute({ title: "Problems", markdown: "# Title\n\n" + F + "mermaid\nflowchart LR\n  A -->\n" + F })
       const result = JSON.parse(raw.content) as { localUrl: string; problems: { line: number; block: string; message: string }[] }
-      expect(result.problems).toEqual([{ line: 3, block: "chart1", message: expect.stringContaining("JSON") }])
+      expect(result.problems).toEqual([{ line: 3, block: "mermaid1", message: expect.stringContaining("Parse error") }])
       // The page still published, with the error box in place.
-      expect(await (await fetch(result.localUrl)).text()).toContain('id="chart1"')
+      expect(await (await fetch(result.localUrl)).text()).toContain('id="mermaid1"')
     } finally {
       delete process.env.OPENCODE_ARTIFACT_PORT
       delete process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL
