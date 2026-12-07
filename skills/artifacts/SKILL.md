@@ -1,6 +1,6 @@
 ---
 name: artifacts
-description: Publish Markdown as a shareable web page with artifact_publish, artifact_edit and artifact_delete. Use when the user wants a report, plan, diagram, chart or summary shared as a link.
+description: Publish Markdown as a shareable web page with artifact_publish, artifact_edit, artifact_status and artifact_delete. Use when the user wants a report, plan, diagram, chart or summary shared as a link.
 ---
 
 # Artifacts
@@ -16,6 +16,7 @@ built from the headings, and a copy button on code blocks.
 | --- | --- |
 | `artifact_publish` | `title` (required), `markdown` or `file`, optional `theme`, `ttlMinutes` (default 240) |
 | `artifact_edit` | Same `id` and URL. Pass new `markdown`/`file`, or a `patch` `{ search, replace }` (first exact match), or `title`, `theme`, `ttlMinutes` |
+| `artifact_status` | Final result (with `problems`) of a publish or edit that returned `status: "generating"` |
 | `artifact_delete` | Remove an artifact now |
 
 Prefer `patch` for small fixes; send the whole document only when most of it changes. Give the
@@ -76,6 +77,13 @@ and a problem. Inline HTML such as `<kbd>`, `<sup>` or `<details>` works; `<scri
 `gruvbox` (default), `catppuccin` and `tokyo-night`. A family
 alone follows the reader's light/dark setting; add `-dark` or `-light` to pin one where the
 family has it (`tokyo-night` is dark only).
+
+## Slow renders
+
+Publish and edit wait up to 3 s. A render that takes longer returns `status: "generating"` with the
+`url` (a new artifact shows a Generating… page there; an edit keeps the previous version up), and no
+`problems` yet. Share the URL straight away if you like, and call `artifact_status` with the `id` for the
+final result before relying on `problems`. Edit it only once it is ready.
 
 ## Errors
 

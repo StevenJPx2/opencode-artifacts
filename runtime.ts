@@ -22,7 +22,7 @@ async function hostIsReady(port: number): Promise<boolean> {
   }
 }
 
-async function ensureHost(): Promise<void> {
+export async function ensureHost(): Promise<void> {
   const port = configuredPort()
   if (await hostIsReady(port)) return
   if (hostStarting) return hostStarting
@@ -68,15 +68,25 @@ async function publishPublicly(id: string, record: ArtifactRecord): Promise<Publ
   return { warning: "No Worker token (~/.config/opencode/artifacts/worker-token); artifact is available via localUrl only." }
 }
 
+// OPENCODE_ARTIFACT_LOCAL_BASE_URL (tests) serves from a given local host and skips the Worker.
+export function artifactLinks(id: string): { localUrl: string; localOnly: boolean } {
+  const localBaseUrl = process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL?.replace(/\/+$/, "")
+  return {
+    localUrl: localBaseUrl ? `${localBaseUrl}${LOCAL_ARTIFACT_PATH}/${id}` : localArtifactUrl(id, configuredPort()),
+    localOnly: localBaseUrl !== undefined,
+  }
+}
+
 // problems lists blocks that rendered as error boxes; the page still published.
 export async function artifactResult(id: string, record: ArtifactRecord, problems: readonly Problem[]): Promise<string> {
   await ensureHost()
 
-  const localBaseUrl = process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL?.replace(/\/+$/, "")
-  const localUrl = localBaseUrl ? `${localBaseUrl}${LOCAL_ARTIFACT_PATH}/${id}` : localArtifactUrl(id, configuredPort())
-  const published = localBaseUrl ? undefined : await publishPublicly(id, record)
+  const { localUrl, localOnly } = artifactLinks(id)
+  const published = localOnly ? undefined : await publishPublicly(id, record)
 
   return JSON.stringify({
+    id,
+    status: "ready",
     ...(published && "url" in published ? { url: published.url } : {}),
     localUrl,
     expiresAt: record.expiresAt,

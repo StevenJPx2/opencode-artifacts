@@ -1,7 +1,8 @@
 import { composeContent, type ArtifactContent } from "../render/document.ts"
 import { isValidId } from "../protocol.ts"
-import { artifactResult, contentProps } from "../runtime.ts"
-import { DEFAULT_TTL_MINUTES, readRecord, validateInput, writeRecord, type ArtifactRecord } from "../store.ts"
+import { finishWithin, jobState } from "../jobs.ts"
+import { contentProps } from "../runtime.ts"
+import { DEFAULT_TTL_MINUTES, readRecord, validateInput, type ArtifactRecord } from "../store.ts"
 
 type Patch = { search: string; replace: string }
 
@@ -44,6 +45,8 @@ export const editTool = {
     const { id, title, ttlMinutes, patch, ...content } = raw as EditArgs
     if (!isValidId(id)) throw new Error("invalid artifact id")
 
+    if (jobState(id)?.status === "generating")
+      throw new Error("artifact is still generating; call artifact_status and edit once it is ready")
     const current = readRecord(id)
     if (!current) throw new Error("artifact not found or expired")
     // Artifacts published as HTML before Markdown became the only format stay served until they expire.
@@ -57,23 +60,26 @@ export const editTool = {
     }
 
     const nextTitle = title ?? current.title
-    const next = await composeContent(
-      patch ? { markdown: replaceFirst(current.markdown, patch.search, patch.replace) } : content,
-      { markdown: current.markdown, theme: current.theme },
-      nextTitle,
-    )
-    validateInput(nextTitle, next.html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
-
-    const expiresAt = ttlMinutes === undefined ? current.expiresAt : Date.now() + ttlMinutes * 60_000
-    const record: ArtifactRecord = {
-      title: nextTitle,
-      html: next.html,
-      scriptHashes: next.scriptHashes,
-      markdown: next.markdown,
-      theme: next.theme,
-      expiresAt,
-    }
-    writeRecord(id, record)
-    return { content: await artifactResult(id, record, next.problems) }
+    const markdown = patch ? replaceFirst(current.markdown, patch.search, patch.replace) : undefined
+    validateInput(nextTitle, " ", ttlMinutes ?? DEFAULT_TTL_MINUTES)
+    const result = await finishWithin({ id }, async () => {
+      const next = await composeContent(
+        markdown !== undefined ? { markdown } : content,
+        { markdown: current.markdown, theme: current.theme },
+        nextTitle,
+      )
+      validateInput(nextTitle, next.html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
+      const expiresAt = ttlMinutes === undefined ? current.expiresAt : Date.now() + ttlMinutes * 60_000
+      const record: ArtifactRecord = {
+        title: nextTitle,
+        html: next.html,
+        scriptHashes: next.scriptHashes,
+        markdown: next.markdown,
+        theme: next.theme,
+        expiresAt,
+      }
+      return { record, problems: next.problems }
+    })
+    return { content: result }
   },
 } as const

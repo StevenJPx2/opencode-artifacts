@@ -4,7 +4,7 @@ OpenCode plugin that publishes Markdown as a styled, self-contained web page at 
 (`https://at.stjhn.xyz/<id>`). Agents send Markdown only; the page adds a palette picker, a
 contents rail, highlighted code with copy buttons, and Mermaid diagrams and charts drawn by Ondine.
 
-The plugin registers three tools (`artifact_publish`, `artifact_edit`, `artifact_delete`) and an
+The plugin registers four tools (`artifact_publish`, `artifact_edit`, `artifact_status`, `artifact_delete`) and an
 `artifacts` skill with the authoring guide (`skills/artifacts/SKILL.md`).
 
 ## Install
@@ -22,6 +22,8 @@ artifacts are only available at the local preview URL.
 
 ```json
 {
+  "id": "23c5bf",
+  "status": "ready",
   "url": "https://at.stjhn.xyz/23c5bf",
   "localUrl": "http://127.0.0.1:41783/__artifact/23c5bf",
   "expiresAt": 1797243142784,
@@ -32,12 +34,17 @@ artifacts are only available at the local preview URL.
 `problems` lists every block that rendered as an error box (broken diagrams, missing or oversized
 images, remote images, scripts and frames). `warning` appears when the public upload failed.
 
+Publish and edit wait up to 3 s (`OPENCODE_ARTIFACT_DEADLINE_MS`). A slower render returns
+`status: "generating"` with the URL and finishes in the background; `artifact_status` returns the final
+result. Builds run in a warm Astro process, so a typical publish takes about 0.75 s.
+
 ## Layout
 
 | Path | Responsibility |
 | --- | --- |
 | `index.ts` | Plugin entry; registers the tools and the skill |
-| `tools/` | `artifact_publish`, `artifact_edit`, `artifact_delete` |
+| `tools/` | `artifact_publish`, `artifact_edit`, `artifact_status`, `artifact_delete` |
+| `jobs.ts` | The publish deadline: past it, a Generating… page and a background finish |
 | `skills/` | The `artifacts` skill |
 | `runtime.ts` | Starts the local host when needed, uploads to the Worker, builds the tool result |
 | `host.ts` | Host process entry: local preview server and startup sweep |

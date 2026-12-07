@@ -18,8 +18,10 @@ import {
   validateInput,
   writeRecord,
 } from "./store.ts"
-import { replaceFirst } from "./tools/edit.ts"
+import { editTool, replaceFirst } from "./tools/edit.ts"
 import { publishTool } from "./tools/publish.ts"
+import { statusTool } from "./tools/status.ts"
+import { finishWithin, type Built } from "./jobs.ts"
 
 const F = String.fromCharCode(96).repeat(3)
 const cacheRoot = mkdtempSync(join(tmpdir(), "opencode-artifacts-test-"))
@@ -159,6 +161,57 @@ describe("artifact host helpers", () => {
     } finally {
       delete process.env.OPENCODE_ARTIFACT_PORT
       delete process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL
+      await server.stop()
+    }
+  })
+
+  test("past the deadline, an artifact shows a Generating… page until the build lands; artifact_status reports it", async () => {
+    const server = startServer(0)
+    process.env.OPENCODE_ARTIFACT_PORT = String(server.port)
+    process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL = "http://127.0.0.1:" + server.port
+    process.env.OPENCODE_ARTIFACT_DEADLINE_MS = "0"
+    try {
+      const id = createId()
+      const expiresAt = Date.now() + 60_000
+      let land: (built: Built) => void = () => {}
+      const built = new Promise<Built>((resolve) => (land = resolve))
+      const first = JSON.parse(await finishWithin({ id, placeholder: { title: "Slow", expiresAt } }, () => built)) as {
+        status: string
+        localUrl: string
+      }
+      expect(first.status).toBe("generating")
+      expect(await (await fetch(first.localUrl)).text()).toContain("Generating Slow…")
+      expect(JSON.parse((await statusTool.execute({ id })).content)).toEqual({ id, status: "generating" })
+      await expect(editTool.execute({ id, title: "Again" })).rejects.toThrow("still generating")
+
+      land({
+        record: { title: "Slow", html: "<h1>done</h1>", scriptHashes: [], markdown: "# done", expiresAt },
+        problems: [{ line: 1, block: "mermaid1", message: "x" }],
+      })
+      let status: { status: string; problems?: unknown[] } = { status: "generating" }
+      for (let attempt = 0; attempt < 50 && status.status === "generating"; attempt++) {
+        await Bun.sleep(20)
+        status = JSON.parse((await statusTool.execute({ id })).content) as typeof status
+      }
+      expect(status).toMatchObject({ status: "ready", problems: [{ line: 1, block: "mermaid1", message: "x" }] })
+      expect(await (await fetch(first.localUrl)).text()).toBe("<h1>done</h1>")
+
+      const failing = createId()
+      const failed = JSON.parse(
+        await finishWithin({ id: failing, placeholder: { title: "Bad", expiresAt } }, async () => {
+          await Bun.sleep(20)
+          throw new Error("boom")
+        }),
+      ) as {
+        localUrl: string
+      }
+      await Bun.sleep(50)
+      expect(JSON.parse((await statusTool.execute({ id: failing })).content)).toEqual({ id: failing, status: "failed", error: "boom" })
+      expect(await (await fetch(failed.localUrl)).text()).toContain("failed to render: boom")
+    } finally {
+      delete process.env.OPENCODE_ARTIFACT_PORT
+      delete process.env.OPENCODE_ARTIFACT_LOCAL_BASE_URL
+      delete process.env.OPENCODE_ARTIFACT_DEADLINE_MS
       await server.stop()
     }
   })
