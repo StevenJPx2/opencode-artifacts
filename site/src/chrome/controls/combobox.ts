@@ -87,6 +87,7 @@ export function createCombobox(config: ChoiceConfig): Choice {
 
   root.addEventListener("valuechange", (event) => {
     const value = (event as CustomEvent<{ value: string | string[] | null }>).detail.value
+    input.placeholder = Array.isArray(value) && value.length > 0 ? "" : config.placeholder
     config.onChange?.(value === null ? [] : Array.isArray(value) ? value : [value])
   })
   const setCounts = (counts: ReadonlyMap<string, number>) => {

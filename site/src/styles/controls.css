@@ -93,6 +93,32 @@ input.artifact-date-input {
   padding: 0;
   min-width: 0;
 }
+/* The remove button fills the chip's own height, so its hover stays inside the chip. */
+.artifact-combobox-chip-remove {
+  align-self: stretch;
+  min-width: 1.75rem;
+  padding: 0 0.5ch;
+  font: inherit;
+  color: var(--a-muted);
+  background: transparent;
+  border: 0;
+  outline: none;
+  cursor: pointer;
+}
+/* Hover only lightens the background behind the ×; nothing is drawn over the chip. */
+.artifact-combobox-chip-remove:hover,
+.artifact-combobox-chip-remove:focus-visible {
+  color: var(--a-fg-strong);
+  background: var(--a-border);
+}
+.artifact-combobox-chip ui-combobox-chip-remove {
+  display: flex;
+  align-self: stretch;
+}
+.artifact-combobox-chips input.artifact-combobox-input {
+  flex: 1 1 4ch;
+  min-width: 4ch;
+}
 .artifact-combobox-chip {
   height: calc(var(--a-control-height) - 0.6rem);
   display: inline-flex;
@@ -105,7 +131,6 @@ input.artifact-date-input {
   background: var(--a-surface);
   border: 1px solid var(--a-border);
 }
-.artifact-combobox-chip-remove,
 .artifact-combobox-open,
 .artifact-icon-button {
   font: inherit;
@@ -117,7 +142,6 @@ input.artifact-date-input {
   border: 0;
   cursor: pointer;
 }
-.artifact-combobox-chip-remove:hover,
 .artifact-combobox-open:hover,
 .artifact-icon-button:hover {
   color: var(--a-fg-strong);
