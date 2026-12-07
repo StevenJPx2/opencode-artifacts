@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import type { PublishRequest } from "./protocol.ts"
-import { ARTIFACT_HOST } from "./server.ts"
+
+const ARTIFACT_HOST = "at.stjhn.xyz"
 
 const REQUEST_TIMEOUT_MS = 10_000
 

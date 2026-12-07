@@ -2,14 +2,11 @@ import { spawn } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { THEME_NAMES } from "./render/theme.ts"
 import { pushArtifact, remoteConfig, remoteUrl } from "./remote.ts"
-import { HEALTH_SERVICE, LOCAL_ARTIFACT_PATH, configuredPort, localArtifactUrl, publicArtifactUrl } from "./server.ts"
+import { HEALTH_SERVICE, LOCAL_ARTIFACT_PATH, configuredPort, localArtifactUrl } from "./server.ts"
 import type { Problem } from "./render/extension.ts"
 import type { ArtifactRecord } from "./store.ts"
 
 const hostPath = fileURLToPath(new URL("./host.ts", import.meta.url))
-const PROBE_ATTEMPTS = 5
-const PROBE_RETRY_MS = 1_000
-const PROBE_TIMEOUT_MS = 5_000
 let hostStarting: Promise<void> | undefined
 
 async function hostIsReady(port: number): Promise<boolean> {
@@ -53,36 +50,22 @@ async function ensureHost(): Promise<void> {
   return hostStarting
 }
 
-async function publicUrlRespondsWith(url: string, html: string): Promise<boolean> {
-  for (let attempt = 0; attempt < PROBE_ATTEMPTS; attempt++) {
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) })
-      if (response.status === 200 && (await response.text()) === html) return true
-    } catch {
-      // tunnel may still be establishing; retry briefly
-    }
-    await Bun.sleep(PROBE_RETRY_MS)
-  }
-  return false
-}
+type PublicResult = { url: string } | { warning: string }
 
-type PublicResult = { url: string; via: "worker" | "tunnel" } | { warning: string }
-
-// The Worker serves from KV, so an accepted write is enough; tunnel mode must probe the live page.
+// The Worker serves from KV, so an accepted write is enough.
 async function publishPublicly(id: string, record: ArtifactRecord): Promise<PublicResult> {
   const remote = remoteConfig()
   if (remote) {
     try {
       await pushArtifact(remote, id, { html: record.html, scriptHashes: record.scriptHashes ?? [], expiresAt: record.expiresAt })
-      return { url: remoteUrl(remote, id), via: "worker" }
+      return { url: remoteUrl(remote, id) }
     } catch (error) {
       return {
         warning: `Artifact Worker rejected the upload (${error instanceof Error ? error.message : String(error)}); artifact is available via localUrl only.`,
       }
     }
   }
-  if (await publicUrlRespondsWith(publicArtifactUrl(id), record.html)) return { url: publicArtifactUrl(id), via: "tunnel" }
-  return { warning: "Public tunnel not reachable (token file missing or tunnel down); artifact is available via localUrl only." }
+  return { warning: "No Worker token (~/.config/opencode/artifacts/worker-token); artifact is available via localUrl only." }
 }
 
 // problems lists blocks that rendered as error boxes; the page still published.
@@ -94,11 +77,10 @@ export async function artifactResult(id: string, record: ArtifactRecord, problem
   const published = localBaseUrl ? undefined : await publishPublicly(id, record)
 
   return JSON.stringify({
-    ...(published && "url" in published ? { url: published.url, publishedVia: published.via } : {}),
+    ...(published && "url" in published ? { url: published.url } : {}),
     localUrl,
     expiresAt: record.expiresAt,
     problems,
-    tunnelConfigured: published !== undefined && "url" in published,
     ...(published && "warning" in published ? { warning: published.warning } : {}),
   })
 }

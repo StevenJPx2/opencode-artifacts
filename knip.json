@@ -3,8 +3,7 @@
   "workspaces": {
     ".": {
       "entry": ["host.ts", "site/src/layouts/Artifact.astro"],
-      "project": ["**/*.{ts,astro}", "!worker/**"],
-      "ignoreBinaries": ["cloudflared"]
+      "project": ["**/*.{ts,astro}", "!worker/**"]
     },
     "worker": {
       "entry": ["index.ts", "*.config.ts"]

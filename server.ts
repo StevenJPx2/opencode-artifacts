@@ -2,14 +2,12 @@ import { ID_HEX, securityHeaders } from "./protocol.ts"
 import { readRecord } from "./store.ts"
 
 const DEFAULT_PORT = 41783
-export const ARTIFACT_HOST = "at.stjhn.xyz"
 export const HEALTH_SERVICE = "opencode-artifacts"
 export const LOCAL_ARTIFACT_PATH = "/__artifact"
 
 export type Route = { kind: "health" } | { kind: "artifact"; id: string } | { kind: "not-found" }
 
 const LOCAL_ROUTE = new RegExp(`^${LOCAL_ARTIFACT_PATH}/(${ID_HEX})$`)
-const PUBLIC_ROUTE = new RegExp(`^/(${ID_HEX})$`)
 
 export function configuredPort(): number {
   return Number(process.env.OPENCODE_ARTIFACT_PORT ?? DEFAULT_PORT)
@@ -21,16 +19,12 @@ export function routeRequest(host: string, pathname: string): Route {
 
   if (isLocalhost && pathname === "/health") return { kind: "health" }
 
-  const id = isLocalhost ? pathname.match(LOCAL_ROUTE)?.[1] : hostname === ARTIFACT_HOST ? pathname.match(PUBLIC_ROUTE)?.[1] : undefined
+  const id = isLocalhost ? pathname.match(LOCAL_ROUTE)?.[1] : undefined
   return id ? { kind: "artifact", id } : { kind: "not-found" }
 }
 
 export function localArtifactUrl(id: string, port = DEFAULT_PORT): string {
   return `http://127.0.0.1:${port}${LOCAL_ARTIFACT_PATH}/${id}`
-}
-
-export function publicArtifactUrl(id: string): string {
-  return `https://${ARTIFACT_HOST}/${id}`
 }
 
 export function handleRequest(request: Request): Response {

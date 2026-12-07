@@ -1,46 +1,81 @@
 # opencode-artifacts
 
-OpenCode plugin to publish, edit and delete HTML or Markdown artifacts served from a local preview server and at.stjhn.xyz; Mermaid fences render as inline SVG via Ondine.
+OpenCode plugin that publishes Markdown as a styled, self-contained web page at a short link
+(`https://at.stjhn.xyz/<id>`). Agents send Markdown only; the page adds a palette picker, a
+contents rail, highlighted code with copy buttons, and Mermaid diagrams and charts drawn by Ondine.
+
+The plugin registers three tools (`artifact_publish`, `artifact_edit`, `artifact_delete`) and an
+`artifacts` skill with the authoring guide (`skills/artifacts/SKILL.md`).
+
+## Install
+
+In `~/.config/opencode/opencode.jsonc`:
+
+```jsonc
+"plugin": ["github:StevenJPx2/opencode-artifacts#main"]
+```
+
+Public links need the Worker's write token at `~/.config/opencode/artifacts/worker-token`. Without it,
+artifacts are only available at the local preview URL.
+
+## Tool result
+
+```json
+{
+  "url": "https://at.stjhn.xyz/23c5bf",
+  "localUrl": "http://127.0.0.1:41783/__artifact/23c5bf",
+  "expiresAt": 1797243142784,
+  "problems": [{ "line": 12, "block": "mermaid1", "message": "Parse error on line 3: …" }]
+}
+```
+
+`problems` lists every block that rendered as an error box (broken diagrams, missing or oversized
+images, remote images, scripts and frames). `warning` appears when the public upload failed.
 
 ## Layout
 
 | Path | Responsibility |
 | --- | --- |
-| `index.ts` | Plugin entry; registers the tools |
+| `index.ts` | Plugin entry; registers the tools and the skill |
 | `tools/` | `artifact_publish`, `artifact_edit`, `artifact_delete` |
-| `runtime.ts` | Starts the host when needed and reports local/public URLs |
-| `host.ts` | Host process entry: server, startup sweep, tunnel |
-| `server.ts` | Routing, security headers, HTTP handler |
+| `skills/` | The `artifacts` skill |
+| `runtime.ts` | Starts the local host when needed, uploads to the Worker, builds the tool result |
+| `host.ts` | Host process entry: local preview server and startup sweep |
+| `server.ts` | Local preview routing and HTTP handler |
 | `store.ts` | Artifact records on disk: ids, validation, expiry |
-| `tunnel.ts` | `cloudflared` process with restart backoff |
 | `protocol.ts` | Ids, size limit, security headers and the upload body shared with the Worker |
 | `remote.ts` | Uploads to and deletes from the Worker |
 | `worker/` | Cloudflare Worker serving artifacts from Workers KV |
-| `render/` | Markdown/HTML rendering, themes and extensions (see `render/README.md`) |
-
-Themes: `gruvbox` (default, follows light/dark), `gruvbox-dark`, `gruvbox-light`.
+| `render/` | Markdown to page: Astro build, extensions, themes (see `render/README.md`) |
+| `site/` | The page layout and its chrome: top bar, contents rail, scripts |
 
 ## Public hosting
 
-Artifacts are always rendered and kept on this Mac, and previewed at `localUrl`. The public copy at
-`https://at.stjhn.xyz/<id>` comes from one of two places:
+Artifacts are rendered and kept on this Mac and previewed at `localUrl`. The public copy is uploaded
+to Workers KV and served by the Worker, so it stays up when the Mac is off. Edits can take up to
+about 60 s to reach every region. `OPENCODE_ARTIFACT_WORKER_URL` overrides the Worker's base URL.
 
-| Mode | Turned on by | Notes |
-| --- | --- | --- |
-| Worker (preferred) | `~/.config/opencode/artifacts/worker-token` | Rendered HTML is uploaded to Workers KV and served when the Mac is off. Edits can take up to ~60s to reach every region. |
-| Tunnel | `~/.config/opencode/artifacts/tunnel-token` | `cloudflared` exposes the local host; only reachable while the Mac is on. |
-
-When both exist, the Worker is used. `OPENCODE_ARTIFACT_WORKER_URL` overrides the Worker's base URL.
+Pages run only their own scripts, allowed by SHA-256 hash in the Content-Security-Policy, and make no
+network requests. Pages are capped at 2 MB.
 
 ### Deploying the Worker
 
 ```sh
 cd worker && bun install
 openssl rand -hex 32 > ~/.config/opencode/artifacts/worker-token && chmod 600 ~/.config/opencode/artifacts/worker-token
-bunx cf deploy --secrets-file <(printf 'WRITE_TOKEN=%s\n' "$(cat ~/.config/opencode/artifacts/worker-token)")
+CLOUDFLARE_ACCOUNT_ID=<account> bunx cf deploy --secrets-file <(printf 'WRITE_TOKEN=%s\n' "$(cat ~/.config/opencode/artifacts/worker-token)")
 ```
 
 `cf deploy` creates the KV namespace and attaches the `at.stjhn.xyz` custom domain, so the domain
-must not already have a DNS record (such as the tunnel's CNAME).
+must not already have a DNS record.
 
 Local development: `printf 'WRITE_TOKEN=dev\n' > worker/.env && cd worker && bunx cf dev`.
+
+## Checks
+
+```sh
+bun run check   # vp check: format, lint, type check; warnings fail
+bun run test    # vp test on the Bun runtime
+bunx knip       # unused files, exports and dependencies
+(cd worker && bun test)
+```

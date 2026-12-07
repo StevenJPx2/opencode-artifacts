@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test"
+import { afterAll, describe, expect, test } from "vite-plus/test"
 import { createHash } from "node:crypto"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -6,7 +6,7 @@ import { join } from "node:path"
 import { composeContent, renderMarkdown, renderPage } from "./render/document.ts"
 import { stylesheet } from "./render/theme.ts"
 import { MAX_HTML_BYTES, isValidId, securityHeaders } from "./protocol.ts"
-import { ARTIFACT_HOST, HEALTH_SERVICE, handleRequest, publicArtifactUrl, routeRequest, startServer } from "./server.ts"
+import { HEALTH_SERVICE, handleRequest, routeRequest, startServer } from "./server.ts"
 import {
   artifactPath,
   createId,
@@ -25,12 +25,7 @@ const F = String.fromCharCode(96).repeat(3)
 const cacheRoot = mkdtempSync(join(tmpdir(), "opencode-artifacts-test-"))
 process.env.XDG_CACHE_HOME = cacheRoot
 
-beforeAll(() => {
-  process.env.OPENCODE_ARTIFACT_TUNNEL_TOKEN_FILE = join(cacheRoot, "missing-token")
-})
-
 afterAll(() => {
-  delete process.env.OPENCODE_ARTIFACT_TUNNEL_TOKEN_FILE
   delete process.env.XDG_CACHE_HOME
   rmSync(cacheRoot, { recursive: true, force: true })
 })
@@ -43,11 +38,8 @@ describe("artifact host helpers", () => {
     expect(isValidId("a".repeat(5))).toBe(false)
     expect(isValidId("g".repeat(6))).toBe(false)
 
-    expect(routeRequest(ARTIFACT_HOST, `/${id}`)).toEqual({ kind: "artifact", id })
-    expect(routeRequest(ARTIFACT_HOST, "/")).toEqual({ kind: "not-found" })
-    expect(routeRequest(ARTIFACT_HOST, `/nope`)).toEqual({ kind: "not-found" })
-    expect(routeRequest(ARTIFACT_HOST, `/${id}/extra`)).toEqual({ kind: "not-found" })
-    expect(routeRequest(`${id}.at.stjhn.xyz`, "/")).toEqual({ kind: "not-found" })
+    // Only the local preview is served; public copies come from the Worker.
+    expect(routeRequest("at.stjhn.xyz", `/${id}`)).toEqual({ kind: "not-found" })
 
     expect(routeRequest("127.0.0.1:41783", "/health")).toEqual({ kind: "health" })
     expect(routeRequest("localhost", "/health")).toEqual({ kind: "health" })
@@ -217,22 +209,16 @@ describe("artifact host helpers", () => {
     expect(deleteRecord("nope")).toBe(false)
   })
 
-  test("serves via the public Host-header route and the localhost fallback, rejects methods and missing ids", async () => {
+  test("serves the local preview route, rejects methods and missing ids", async () => {
     const id = createId()
     writeRecord(id, { title: "Live", html: "<h1>live</h1>", expiresAt: Date.now() + 60_000 })
     const server = startServer(0)
 
     try {
-      const publicResponse = await fetch(`http://127.0.0.1:${server.port}/${id}`, {
-        headers: { host: ARTIFACT_HOST },
-      })
-      expect(publicResponse.status).toBe(200)
-      expect(await publicResponse.text()).toBe("<h1>live</h1>")
-      expect(publicResponse.headers.get("cache-control")).toBe("no-store")
-
       const localResponse = await fetch(`http://127.0.0.1:${server.port}/__artifact/${id}`)
       expect(localResponse.status).toBe(200)
       expect(await localResponse.text()).toBe("<h1>live</h1>")
+      expect(localResponse.headers.get("cache-control")).toBe("no-store")
 
       const methodResponse = await fetch(`http://127.0.0.1:${server.port}/__artifact/${id}`, { method: "POST" })
       expect(methodResponse.status).toBe(405)
@@ -249,9 +235,5 @@ describe("artifact host helpers", () => {
     } finally {
       await server.stop()
     }
-  })
-
-  test("builds the direct public URL on the artifact host", async () => {
-    expect(publicArtifactUrl("abc123")).toBe(`https://${ARTIFACT_HOST}/abc123`)
   })
 })
