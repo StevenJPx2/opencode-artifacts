@@ -33,21 +33,37 @@ const top = Math.min(...items.map((heading) => heading.depth))
   .artifact-rail ol, .artifact-sheet ol { list-style: none; margin: 0; padding: 0; }
   .artifact-rail a, .artifact-sheet a { text-decoration: none; }
 
+  /* Collapsed, the rail is slid right so only its line column shows; hovering or focusing it
+     slides the whole panel in, with titles left-aligned beside the lines. */
   .artifact-rail {
-    position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 40;
+    --rail-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --rail-peek: 2.75rem;
+    position: fixed; right: 0; top: 50%; z-index: 40;
+    transform: translate(calc(100% - var(--rail-peek)), -50%);
     max-height: calc(100vh - 6rem); overflow-y: auto; overflow-x: hidden;
     padding: 0.5rem 0.75rem; font-size: 0.8rem;
+    border: 1px solid transparent; border-right: 0;
+    transition: transform 200ms var(--rail-ease), background-color 150ms ease, border-color 150ms ease;
   }
-  .artifact-rail a { display: flex; align-items: center; justify-content: flex-end; gap: 1ch; min-height: 1.1rem; color: var(--a-muted); }
-  .artifact-rail-line { flex: none; height: 2px; width: 1.25rem; background: var(--a-border-strong); }
+  .artifact-rail a { display: grid; grid-template-columns: 1.25rem auto; align-items: center; gap: 1ch; min-height: 1.1rem; color: var(--a-muted); }
+  .artifact-rail-line { height: 2px; width: 1.25rem; background: var(--a-border-strong); }
   .artifact-rail [data-depth="1"] .artifact-rail-line { width: 0.85rem; }
   .artifact-rail [data-depth="2"] .artifact-rail-line { width: 0.5rem; }
-  .artifact-rail-label { display: none; max-width: min(18rem, 60vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .artifact-rail-label {
+    max-width: min(18rem, 60vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    opacity: 0; transition: opacity 150ms var(--rail-ease);
+  }
   .artifact-rail a[aria-current] { color: var(--a-accent); }
   .artifact-rail a[aria-current] .artifact-rail-line { background: var(--a-accent); }
-  .artifact-rail:hover, .artifact-rail:focus-within { background: var(--a-surface); border: 1px solid var(--a-border-strong); border-right: 0; }
-  .artifact-rail:hover .artifact-rail-label, .artifact-rail:focus-within .artifact-rail-label { display: block; }
+  .artifact-rail:hover, .artifact-rail:focus-within {
+    transform: translate(0, -50%); background-color: var(--a-surface); border-color: var(--a-border-strong);
+  }
+  .artifact-rail:hover .artifact-rail-label, .artifact-rail:focus-within .artifact-rail-label { opacity: 1; }
   .artifact-rail a:hover, .artifact-rail a:focus-visible { color: var(--a-fg-strong); outline: none; }
+  /* Reduced motion: the panel appears in place and only the titles fade. */
+  @media (prefers-reduced-motion: reduce) {
+    .artifact-rail { transition: background-color 150ms ease, border-color 150ms ease; }
+  }
 
   .artifact-sheet { display: none; }
   @media (max-width: 64rem), (hover: none) {
