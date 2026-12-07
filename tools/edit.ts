@@ -1,21 +1,47 @@
+import { composeContent, type ArtifactContent, type ComposedContent, type Source } from "../render/document.ts"
 import {
   DEFAULT_TTL_MINUTES,
-  composeContent,
   isValidId,
   readRecord,
-  renderMarkdown,
-  renderBody,
-  replaceFirst,
+  recordSource,
+  sourceFields,
   validateInput,
   writeRecord,
-} from "../host.ts"
-import { artifactResult, contentProps, type ContentArgs } from "../runtime.ts"
+  type ArtifactRecord,
+} from "../store.ts"
+import { artifactResult, contentProps } from "../runtime.ts"
 
-type EditArgs = ContentArgs & {
+type Patch = { search: string; replace: string }
+
+type EditArgs = ArtifactContent & {
   id: string
   title?: string
   ttlMinutes?: number
-  patch?: { search: string; replace: string }
+  patch?: Patch
+}
+
+export function replaceFirst(value: string, search: string, replacement: string): string {
+  const index = value.indexOf(search)
+  if (index === -1) throw new Error("patch search text not found")
+
+  return `${value.slice(0, index)}${replacement}${value.slice(index + search.length)}`
+}
+
+function patchSource(source: Source, patch: Patch): Source {
+  return "markdown" in source
+    ? { markdown: replaceFirst(source.markdown, patch.search, patch.replace) }
+    : { body: replaceFirst(source.body, patch.search, patch.replace) }
+}
+
+// Records from before sources were stored only have html; those can still be patched but not re-rendered.
+function nextContent(current: ArtifactRecord, content: ArtifactContent, patch: Patch | undefined, title: string): ComposedContent | { html: string } {
+  const source = recordSource(current)
+  const prior = { source, styles: current.styles, theme: current.theme }
+  if (patch === undefined) {
+    return source || Object.values(content).some((value) => value !== undefined) ? composeContent(content, prior, title) : { html: current.html }
+  }
+  if (!source) return { html: replaceFirst(current.html, patch.search, patch.replace) }
+  return composeContent(sourceFields(patchSource(source, patch)), prior, title)
 }
 
 export const editTool = {
@@ -46,46 +72,21 @@ export const editTool = {
     if (!current) throw new Error("artifact not found or expired")
     const hasContent = Object.values(content).some((value) => value !== undefined)
     if (patch !== undefined && hasContent) {
-      throw new Error("provide either patch or file/markdown/body/styles, not both")
+      throw new Error("provide either patch or file/markdown/body/styles/theme, not both")
     }
     if (title === undefined && ttlMinutes === undefined && !hasContent && patch === undefined) {
-      throw new Error("provide a title, file, markdown, body, styles, or ttlMinutes change")
+      throw new Error("provide a title, file, markdown, body, styles, theme, patch, or ttlMinutes change")
     }
 
     const nextTitle = title ?? current.title
-
-    let html = current.html
-    let markdown = current.markdown
-    let body = current.body
-    let styles = current.styles
-    if (patch !== undefined) {
-      const source = current.markdown ?? current.body ?? current.html
-      const patched = replaceFirst(source, patch.search, patch.replace)
-      if (current.markdown !== undefined) {
-        markdown = patched
-        html = renderMarkdown(markdown, styles, nextTitle)
-      } else if (current.body !== undefined) {
-        body = patched
-        html = renderBody(body, styles, nextTitle)
-      } else {
-        html = patched
-      }
-    } else if (hasContent) {
-      const composed = composeContent(content, { body: current.body, markdown: current.markdown, styles: current.styles }, nextTitle)
-      html = composed.html
-      markdown = composed.markdown
-      body = composed.body
-      styles = composed.styles
-    } else if (title !== undefined && current.markdown !== undefined) {
-      html = renderMarkdown(current.markdown, current.styles, nextTitle)
-    } else if (title !== undefined && current.body !== undefined) {
-      html = renderBody(current.body, current.styles, nextTitle)
-    }
-
-    validateInput(nextTitle, html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
+    const next = nextContent(current, content, patch, nextTitle)
+    validateInput(nextTitle, next.html, ttlMinutes ?? DEFAULT_TTL_MINUTES)
 
     const expiresAt = ttlMinutes === undefined ? current.expiresAt : Date.now() + ttlMinutes * 60_000
-    writeRecord(id, { title: nextTitle, html, markdown, body, styles, expiresAt })
-    return { content: await artifactResult(id, html, expiresAt) }
+    const record: ArtifactRecord = "source" in next
+      ? { title: nextTitle, html: next.html, ...sourceFields(next.source), styles: next.styles, theme: next.theme, expiresAt }
+      : { ...current, title: nextTitle, html: next.html, expiresAt }
+    writeRecord(id, record)
+    return { content: await artifactResult(id, next.html, expiresAt) }
   },
 } as const

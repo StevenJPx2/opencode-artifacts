@@ -1,11 +1,7 @@
 import { spawn } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import {
-  DEFAULT_PORT,
-  HEALTH_SERVICE,
-  localArtifactUrl,
-  publicArtifactUrl,
-} from "./host.ts"
+import { THEME_NAMES } from "./render/theme.ts"
+import { HEALTH_SERVICE, configuredPort, localArtifactUrl, publicArtifactUrl } from "./server.ts"
 
 const hostPath = fileURLToPath(new URL("./host.ts", import.meta.url))
 const PROBE_ATTEMPTS = 5
@@ -27,7 +23,7 @@ async function hostIsReady(port: number): Promise<boolean> {
 }
 
 async function ensureHost(): Promise<void> {
-  const port = Number(process.env.OPENCODE_ARTIFACT_PORT ?? DEFAULT_PORT)
+  const port = configuredPort()
   if (await hostIsReady(port)) return
   if (hostStarting) return hostStarting
 
@@ -83,7 +79,7 @@ export async function artifactResult(id: string, html: string, expiresAt: number
   } = {
     localUrl: localBaseUrl
       ? `${localBaseUrl}/__artifact/${id}`
-      : localArtifactUrl(id, Number(process.env.OPENCODE_ARTIFACT_PORT ?? DEFAULT_PORT)),
+      : localArtifactUrl(id, configuredPort()),
     expiresAt,
     tunnelConfigured: Boolean(publicUrl),
   }
@@ -103,6 +99,5 @@ export const contentProps = {
   markdown: { type: "string" },
   body: { type: "string" },
   styles: { type: "string" },
+  theme: { type: "string", enum: THEME_NAMES },
 } as const
-
-export type ContentArgs = { file?: string; markdown?: string; body?: string; styles?: string }

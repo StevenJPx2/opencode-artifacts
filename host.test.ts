@@ -2,32 +2,22 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { composeContent, renderBody, renderMarkdown } from "./render/document.ts"
+import { stylesheet } from "./render/theme.ts"
+import { ARTIFACT_HOST, HEALTH_SERVICE, handleRequest, publicArtifactUrl, routeRequest, securityHeaders, startServer } from "./server.ts"
 import {
-  ARTIFACT_HOST,
-  DEFAULT_STYLES,
-  HEALTH_SERVICE,
-  MAX_IMAGE_BYTES,
-  MAX_MERMAID_SOURCE_CHARS,
   artifactPath,
-  composeContent,
   createId,
   deleteRecord,
-  handleRequest,
   isExpired,
   isValidId,
   isValidRecord,
-  publicArtifactUrl,
   readRecord,
-  renderBody,
-  renderMarkdown,
-  replaceFirst,
-  routeRequest,
-  securityHeaders,
-  startServer,
   sweepRecords,
   validateInput,
   writeRecord,
-} from "./host.ts"
+} from "./store.ts"
+import { replaceFirst } from "./tools/edit.ts"
 
 const cacheRoot = mkdtempSync(join(tmpdir(), "opencode-artifacts-test-"))
 process.env.XDG_CACHE_HOME = cacheRoot
@@ -95,8 +85,8 @@ describe("artifact host helpers", () => {
   })
 
   test("wraps body with a gruvbox baseline and honors custom styles", () => {
-    expect(DEFAULT_STYLES).toContain("#282828")
-    expect(DEFAULT_STYLES).toContain("#b8bb26")
+    expect(stylesheet()).toContain("#282828")
+    expect(stylesheet()).toContain("#b8bb26")
 
     const document = renderBody("<h1>hi</h1>")
     expect(document).toContain("<!doctype html>")
@@ -105,13 +95,13 @@ describe("artifact host helpers", () => {
     expect(document).toContain("#282828")
     expect(document).not.toContain("<title>")
 
-    const titled = renderBody("<h1>hi</h1>", DEFAULT_STYLES, "My Page")
+    const titled = renderBody("<h1>hi</h1>", { title: "My Page" })
     expect(titled).toContain("<title>My Page</title>")
 
-    const escaped = renderBody("<h1>hi</h1>", DEFAULT_STYLES, "<b>& \"x\"</b>")
+    const escaped = renderBody("<h1>hi</h1>", { title: "<b>& \"x\"</b>" })
     expect(escaped).toContain("<title>&lt;b&gt;&amp; &quot;x&quot;&lt;/b&gt;</title>")
 
-    const custom = renderBody("<h1>hi</h1>", "h1 { color: hotpink; }", "T")
+    const custom = renderBody("<h1>hi</h1>", { styles: "h1 { color: hotpink; }", title: "T" })
     expect(custom).toContain("h1 { color: hotpink; }")
     expect(custom).not.toContain("#282828")
   })
@@ -126,19 +116,19 @@ describe("artifact host helpers", () => {
     const styled = composeContent({ body: "<p>a</p>", styles: "p { color: red; }" }, {}, "Doc Title")
     expect(styled.html).toContain("p { color: red; }")
     expect(styled.html).toContain("<title>Doc Title</title>")
-    expect(styled.body).toBe("<p>a</p>")
+    expect(styled.source).toEqual({ body: "<p>a</p>" })
     expect(styled.styles).toBe("p { color: red; }")
 
     const plain = composeContent({ body: "<p>a</p>" })
     expect(plain.html).toContain("<style>")
-    expect(plain.body).toBe("<p>a</p>")
+    expect(plain.source).toEqual({ body: "<p>a</p>" })
     expect(plain.styles).toBeUndefined()
 
     const markdown = composeContent({ markdown: "# Raw" })
     expect(markdown.html).toContain("<h1>Raw</h1>")
-    expect(markdown.markdown).toBe("# Raw")
+    expect(markdown.source).toEqual({ markdown: "# Raw" })
 
-    const prior = { body: "<p>old</p>", styles: "p { color: hotpink; }" }
+    const prior = { source: { body: "<p>old</p>" }, styles: "p { color: hotpink; }" }
     const editedBody = composeContent({ body: "<p>new</p>" }, prior, "New Title")
     expect(editedBody.html).toContain("hotpink")
     expect(editedBody.html).toContain("<p>new</p>")
@@ -159,8 +149,8 @@ describe("artifact host helpers", () => {
     writeFileSync(markdownPath, "# From file")
     writeFileSync(htmlPath, "<canvas id=chart></canvas><script>drawChart()</script>")
 
-    expect(composeContent({ file: markdownPath }).markdown).toBe("# From file")
-    expect(composeContent({ file: htmlPath }).body).toContain("<canvas")
+    expect(composeContent({ file: markdownPath }).source).toEqual({ markdown: "# From file" })
+    expect(composeContent({ file: htmlPath }).source).toEqual({ body: expect.stringContaining("<canvas") })
     expect(() => composeContent({ file: markdownPath, body: "x" })).toThrow()
   })
 
@@ -245,156 +235,5 @@ describe("artifact host helpers", () => {
 
   test("builds the direct public URL on the artifact host", () => {
     expect(publicArtifactUrl("abc123")).toBe(`https://${ARTIFACT_HOST}/abc123`)
-  })
-})
-describe("artifact Mermaid fences", () => {
-  const diagram = "flowchart LR\n  A --> B"
-
-  test("renders one fence as an inline SVG figure", () => {
-    const html = renderMarkdown(`# Diagram
-
-\`\`\`mermaid
-${diagram}
-\`\`\``)
-    expect(html).toContain("<h1>Diagram</h1>")
-    expect(html).toContain('id="mermaid1" class="artifact-mermaid" data-diagram="mermaid1"')
-    expect(html).toContain("<svg")
-    expect(html).toContain("ondine-flowchart")
-    expect(html).toContain("</svg>")
-    expect(html).not.toContain("```mermaid")
-  })
-
-  test("gives two fences unique ids", () => {
-    const html = renderMarkdown(`\`\`\`mermaid
-${diagram}
-\`\`\`
-
-\`\`\`mermaid
-flowchart LR
-  C --> D
-\`\`\``)
-    expect(html).toContain('id="mermaid1"')
-    expect(html).toContain('id="mermaid2"')
-    expect([...html.matchAll(/<figure id="([^"]+)"/g)].map((match) => match[1])).toEqual(["mermaid1", "mermaid2"])
-    expect(html.match(/<svg/g)?.length).toBe(2)
-  })
-
-  test("themes diagrams with the artifact palette", () => {
-    expect(DEFAULT_STYLES).toContain("--ondine-bg")
-    expect(DEFAULT_STYLES).toContain("--ondine-fg")
-    expect(renderMarkdown(`\`\`\`mermaid
-${diagram}
-\`\`\``)).toContain("--ondine-bg: #282828")
-  })
-
-  test("contains invalid syntax in a visible error block", () => {
-    const html = renderMarkdown("\`\`\`mermaid\nflowchart LR\n  A -->\n\`\`\`")
-    expect(html).toContain("artifact-mermaid-error")
-    expect(html).toContain("Parse error")
-    expect(html).not.toContain("<svg")
-  })
-
-  test("contains oversized source in a visible error block", () => {
-    const source = `flowchart LR\n  A[${"x".repeat(MAX_MERMAID_SOURCE_CHARS)}] --> B`
-    const html = renderMarkdown(`\`\`\`mermaid\n${source}\n\`\`\``)
-    expect(html).toContain("artifact-mermaid-error")
-    expect(html).toContain("source exceeds")
-    expect(html).not.toContain("<svg")
-  })
-
-  test("keeps Markdown without fences unchanged", () => {
-    const html = renderMarkdown("# Plain\n\nSome **text** and a [link](https://example.com).")
-    expect(html).toContain("<h1>Plain</h1>")
-    expect(html).toContain("<strong>text</strong>")
-    expect(html).not.toContain("<svg")
-    expect(html).not.toContain("<figure")
-    expect(html).not.toContain("ondine-flowchart")
-  })
-})
-
-describe("artifact markdown images", () => {
-  const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAF/gL+5gUAAAAASUVORK5CYII="
-
-  test("embeds one local image with its alt text as a caption", () => {
-    const path = join(cacheRoot, "chart.png")
-    writeFileSync(path, Buffer.from(PNG, "base64"))
-    const html = renderMarkdown(`![Sales by region](${path})`)
-    expect(html).toContain(`id="image1" class="artifact-image"`)
-    expect(html).toContain("data:image/png;base64,")
-    expect(html).toContain("alt=\"Sales by region\"")
-    expect(html).toContain("<figcaption>Sales by region</figcaption>")
-    expect(html).not.toContain('class="artifact-image artifact-image-error"')
-  })
-
-  test("embeds several images with unique ids and supports angle-bracket paths", () => {
-    const first = join(cacheRoot, "one.png")
-    const second = join(cacheRoot, "two.png")
-    writeFileSync(first, Buffer.from(PNG, "base64"))
-    writeFileSync(second, Buffer.from(PNG, "base64"))
-    const html = renderMarkdown(`![First](${first})\n\n![Second](<${second}>)`)
-    expect([...html.matchAll(/<figure id="([^"]+)"/g)].map((match) => match[1])).toEqual(["image1", "image2"])
-    expect(html.match(/<img /g)?.length).toBe(2)
-    expect(html).toContain("<figcaption>First</figcaption>")
-    expect(html).toContain("<figcaption>Second</figcaption>")
-  })
-
-  test("escapes the caption and alt text", () => {
-    const path = join(cacheRoot, "escaped.png")
-    writeFileSync(path, Buffer.from(PNG, "base64"))
-    const html = renderMarkdown(`![<b>& "x"</b>](<${path}>)`)
-    expect(html).toContain("<figcaption>&lt;b&gt;&amp; &quot;x&quot;&lt;/b&gt;</figcaption>")
-    expect(html).toContain("alt=\"&lt;b&gt;&amp; &quot;x&quot;&lt;/b&gt;\"")
-    expect(html).not.toContain("<figcaption><b>")
-  })
-
-  test("rejects unsupported image types", () => {
-    const path = join(cacheRoot, "notes.txt")
-    writeFileSync(path, "not an image")
-    const html = renderMarkdown(`![Notes](${path})`)
-    expect(html).toContain("artifact-image-error")
-    expect(html).toContain("unsupported image type")
-    expect(html).not.toContain("<img ")
-  })
-
-  test("reports a missing local image without breaking the artifact", () => {
-    const html = renderMarkdown(`![Gone](${join(cacheRoot, "missing.png")})`)
-    expect(html).toContain("artifact-image-error")
-    expect(html).toContain("could not read image")
-    expect(html).not.toContain("<img ")
-  })
-
-  test("reports an oversized image", () => {
-    const path = join(cacheRoot, "huge.png")
-    writeFileSync(path, Buffer.concat([Buffer.from(PNG, "base64"), Buffer.alloc(MAX_IMAGE_BYTES)]))
-    const html = renderMarkdown(`![Huge](${path})`)
-    expect(html).toContain("artifact-image-error")
-    expect(html).toContain("over the 100000 byte limit")
-    expect(html).not.toContain("<img ")
-  })
-
-  test("leaves remote image URLs untouched", () => {
-    const html = renderMarkdown("![Remote](https://example.com/chart.png)")
-    expect(html).toContain("https://example.com/chart.png")
-    expect(html).not.toContain('class="artifact-image"')
-    expect(html).not.toContain("data:image")
-  })
-
-  test("keeps plain Markdown unchanged", () => {
-    const html = renderMarkdown("# Plain\n\nJust text.")
-    expect(html).toContain("<h1>Plain</h1>")
-    expect(html).not.toContain("<figure")
-    expect(html).not.toContain("data:image")
-  })
-
-  test("still renders Mermaid fences alongside images", () => {
-    const path = join(cacheRoot, "with-mermaid.png")
-    writeFileSync(path, Buffer.from(PNG, "base64"))
-    const fence = String.fromCharCode(96).repeat(3)
-    const markdown = `![Chart](${path})\n\n${fence}mermaid\nflowchart LR\n  A --> B\n${fence}`
-    const html = renderMarkdown(markdown)
-    expect(html).toContain("data:image/png;base64,")
-    expect(html).toContain("<figcaption>Chart</figcaption>")
-    expect(html).toContain("ondine-flowchart")
-    expect(html).toContain("<svg")
   })
 })

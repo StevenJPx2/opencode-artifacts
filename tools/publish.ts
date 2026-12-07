@@ -1,18 +1,13 @@
-import {
-  DEFAULT_TTL_MINUTES,
-  composeContent,
-  createId,
-  validateInput,
-  writeRecord,
-} from "../host.ts"
-import { artifactResult, contentProps, type ContentArgs } from "../runtime.ts"
+import { composeContent, type ArtifactContent } from "../render/document.ts"
+import { DEFAULT_TTL_MINUTES, createId, sourceFields, validateInput, writeRecord } from "../store.ts"
+import { artifactResult, contentProps } from "../runtime.ts"
 
-type PublishArgs = ContentArgs & { title: string; ttlMinutes?: number }
+type PublishArgs = ArtifactContent & { title: string; ttlMinutes?: number }
 
 export const publishTool = {
   name: "artifact_publish",
   description:
-    "Publish an artifact from a Markdown string/file (preferred) or an HTML body string/file. Use an HTML body for charts and embedded content; omit styles to use the built-in stylesheet.",
+    "Publish an artifact from a Markdown string/file (preferred) or an HTML body string/file. Use an HTML body for charts and embedded content. theme picks the palette (gruvbox follows the reader's light/dark setting); styles replaces the built-in stylesheet.",
   input: {
     type: "object",
     properties: {
@@ -30,7 +25,14 @@ export const publishTool = {
 
     const id = createId()
     const expiresAt = Date.now() + ttlMinutes * 60_000
-    writeRecord(id, { title, html: composed.html, markdown: composed.markdown, body: composed.body, styles: composed.styles, expiresAt })
+    writeRecord(id, {
+      title,
+      html: composed.html,
+      ...sourceFields(composed.source),
+      styles: composed.styles,
+      theme: composed.theme,
+      expiresAt,
+    })
     return { content: await artifactResult(id, composed.html, expiresAt) }
   },
 } as const

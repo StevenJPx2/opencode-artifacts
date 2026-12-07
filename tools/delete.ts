@@ -1,4 +1,4 @@
-import { deleteRecord, isValidId } from "../host.ts"
+import { deleteRecord, isValidId } from "../store.ts"
 
 export const deleteTool = {
   name: "artifact_delete",
