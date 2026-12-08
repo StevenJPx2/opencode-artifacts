@@ -102,6 +102,10 @@ h3[id] {
   color: var(--a-fg-strong);
   outline: none;
 }
+.artifact-rail a:hover .artifact-rail-line,
+.artifact-rail a:focus-visible .artifact-rail-line {
+  background: var(--a-fg-strong);
+}
 /* Reduced motion: the panel appears in place and only the titles fade. */
 @media (prefers-reduced-motion: reduce) {
   .artifact-rail {
