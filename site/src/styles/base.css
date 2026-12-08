@@ -45,7 +45,7 @@ a {
    fill, and brighter text; borders stay as they are. It reads lighter on dark palettes and darker on
    light ones. Text links change color only. */
 :root {
-  --a-hover: color-mix(in oklab, var(--a-fg) 16%, transparent);
+  --a-hover: color-mix(in oklab, var(--a-fg) 10%, transparent);
   --a-hover-fg: var(--a-fg-strong);
 }
 a:hover {

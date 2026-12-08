@@ -87,7 +87,7 @@ publishes test documents to it (`test/worker.ts`).
 
 One rule for the whole page, in `styles/base.css`:
 
-- Anything pressable (buttons, fields, the pager, copy, menu and list options, calendar days, table headers, the group toggle, the theme button, icon buttons, chip ×) gets `--a-hover`, the text color at 16%, laid over its own fill as a background image, and brighter text (`--a-hover-fg`). Borders don't change. It reads lighter on dark palettes and darker on light ones.
+- Anything pressable (buttons, fields, the pager, copy, menu and list options, calendar days, table headers, the group toggle, the theme button, icon buttons, chip ×) gets `--a-hover`, the text color at 10%, laid over its own fill as a background image, and brighter text (`--a-hover-fg`). Borders don't change. It reads lighter on dark palettes and darker on light ones.
 - Text (links, the contents rail) changes color only.
 - An option reached with the arrow keys looks the same as one under the pointer; tabbing to a control shows the accent focus outline.
 - Pointer hover styles sit inside `@media (hover: hover) and (pointer: fine)`, so a tap on a phone leaves nothing stuck. Hover changes are instant.
