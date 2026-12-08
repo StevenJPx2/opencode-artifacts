@@ -74,12 +74,12 @@ h3[id] {
 .artifact-rail :is([data-depth="1"], [data-depth="2"]) .artifact-rail-label {
   --guide: linear-gradient(var(--a-border), var(--a-border));
   padding-block: 0.15rem;
-  background: var(--guide) 0.5ch 0.2rem / 1px calc(100% - 0.4rem) no-repeat;
+  background: var(--guide) 0.5ch 0 / 1px 100% no-repeat;
 }
 .artifact-rail [data-depth="2"] .artifact-rail-label {
   background:
-    var(--guide) 0.5ch 0.2rem / 1px calc(100% - 0.4rem) no-repeat,
-    var(--guide) 2.5ch 0.2rem / 1px calc(100% - 0.4rem) no-repeat;
+    var(--guide) 0.5ch 0 / 1px 100% no-repeat,
+    var(--guide) 2.5ch 0 / 1px 100% no-repeat;
 }
 .artifact-rail a[aria-current] {
   color: var(--a-accent);
