@@ -1,9 +1,11 @@
 ---
+import { SEO } from "astro-seo"
 import TopBar from "../components/TopBar.astro"
 import Scrollspy from "../components/Scrollspy.astro"
 import type { MarkdownHeading } from "@astrojs/markdown-remark"
 import type { ArtifactDates } from "../artifacts.ts"
 import { HEAD_SCRIPT } from "../head-script.ts"
+import { themeColor } from "../og.ts"
 import { FAMILY_NAMES, isThemeName, resolveTheme } from "../render/theme.ts"
 import "../styles/palettes.css"
 import "../styles/base.css"
@@ -15,8 +17,16 @@ import "../styles/controls.css"
 import "../styles/grid.css"
 import "../styles/footnotes.css"
 
-type Props = { title: string; theme: string | undefined; headings: MarkdownHeading[]; dates: ArtifactDates | undefined }
-const { title, theme, headings, dates } = Astro.props
+type Props = {
+  title: string
+  theme: string | undefined
+  headings: MarkdownHeading[]
+  dates: ArtifactDates | undefined
+  description: string
+  image: string
+}
+const { title, theme, headings, dates, description, image } = Astro.props
+const url = new URL(Astro.url.pathname, Astro.url)
 const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) ? theme : undefined)
 ---
 <!doctype html>
@@ -24,7 +34,21 @@ const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
+<SEO
+  title={title}
+  description={description || undefined}
+  canonical={url}
+  noindex
+  nofollow
+  openGraph={{
+    basic: { title, type: "article", image, url },
+    optional: { description: description || undefined, siteName: Astro.url.host },
+    image: { width: 1200, height: 630, alt: title },
+    ...(dates ? { article: { publishedTime: new Date(dates.published).toISOString(), modifiedTime: new Date(dates.updated).toISOString() } } : {}),
+  }}
+  twitter={{ card: "summary_large_image", title, description: description || undefined, image, imageAlt: title }}
+  extend={{ meta: [{ name: "theme-color", content: themeColor(family) }] }}
+/>
 <script is:inline set:html={HEAD_SCRIPT}></script>
 </head>
 <body>

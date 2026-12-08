@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers"
 import { isValidId } from "../../../protocol.ts"
 import { handleWrite, loadForView } from "../artifacts.ts"
 import Artifact from "../layouts/Artifact.astro"
+import { describeBody } from "../og.ts"
 import { legacyHeaders, pageHeaders } from "../security.ts"
 
 const { id } = Astro.params
@@ -19,5 +20,6 @@ if (view.kind === "legacy") return new Response(method === "HEAD" ? null : view.
 
 for (const [name, value] of await pageHeaders()) Astro.response.headers.set(name, value)
 const { artifact } = view
+const image = new URL(`/${id}/og.png?v=${artifact.dates?.updated ?? 0}`, Astro.url).href
 ---
-<Artifact title={artifact.title} theme={artifact.theme} headings={artifact.headings} dates={artifact.dates}><Fragment set:html={artifact.body} /></Artifact>
+<Artifact title={artifact.title} theme={artifact.theme} headings={artifact.headings} dates={artifact.dates} description={describeBody(artifact.body)} image={image}><Fragment set:html={artifact.body} /></Artifact>

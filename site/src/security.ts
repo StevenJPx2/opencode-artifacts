@@ -13,6 +13,7 @@ function headers(scripts: string, connect = "'none'"): Headers {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
+    "X-Robots-Tag": "noindex, nofollow",
     "Content-Security-Policy": `default-src 'none'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; script-src ${scripts}; connect-src ${connect}; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   })
 }

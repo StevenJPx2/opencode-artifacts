@@ -22,7 +22,10 @@
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/web": "0.1.0-beta.23",
     "astro": "7.4.14",
-    "ondine": "0.0.3"
+    "astro-seo": "1.2.0",
+    "cf-workers-og": "3.0.1",
+    "ondine": "0.0.3",
+    "react": "19.3.1"
   },
   "devDependencies": {
     "wrangler": "^4.125.0"
