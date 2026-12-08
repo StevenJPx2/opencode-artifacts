@@ -54,8 +54,10 @@ th:has(> .artifact-grid-sort) {
   border: 0;
   cursor: pointer;
 }
-.artifact-grid-sort:hover {
-  background: var(--a-bg);
+@media (hover: hover) and (pointer: fine) {
+  .artifact-grid-sort:hover {
+    background: color-mix(in oklab, var(--a-surface), var(--a-fg) 8%);
+  }
 }
 .artifact-grid-sort:focus-visible {
   outline: 1px solid var(--a-accent);
