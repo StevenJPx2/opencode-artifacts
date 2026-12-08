@@ -55,7 +55,8 @@
   .artifact-select-trigger:hover,
   .artifact-combobox-field:hover,
   .artifact-date-field:hover {
-    border-color: var(--a-accent);
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+    color: var(--a-hover-fg);
   }
 }
 .artifact-select-trigger:focus-visible,
@@ -117,7 +118,7 @@ input.artifact-date-input {
 .artifact-combobox-chip-remove:hover,
 .artifact-combobox-chip-remove:focus-visible {
   color: var(--a-hover-fg);
-  background: var(--a-hover);
+  background-image: linear-gradient(var(--a-hover), var(--a-hover));
 }
 .artifact-combobox-chip ui-combobox-chip-remove {
   display: flex;
@@ -154,7 +155,7 @@ input.artifact-date-input {
   .artifact-combobox-open:hover,
   .artifact-icon-button:hover {
     color: var(--a-hover-fg);
-    background: var(--a-hover);
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
   }
 }
 
@@ -196,7 +197,7 @@ input.artifact-date-input {
   outline: none;
 }
 .artifact-choice-item[data-highlighted] {
-  background: var(--a-hover);
+  background-image: linear-gradient(var(--a-hover), var(--a-hover));
   color: var(--a-hover-fg);
 }
 .artifact-choice-item[data-empty] {
@@ -265,7 +266,7 @@ input.artifact-date-input {
 }
 .artifact-calendar-grid ui-calendar-day:hover,
 .artifact-calendar-grid ui-calendar-day:focus-visible {
-  background: var(--a-hover);
+  background-image: linear-gradient(var(--a-hover), var(--a-hover));
   color: var(--a-hover-fg);
   outline: none;
 }
@@ -298,8 +299,11 @@ input.artifact-date-input {
   border: 1px solid var(--a-border-strong);
   cursor: pointer;
 }
-.artifact-color-button:hover:not(:disabled) {
-  border-color: var(--a-accent);
+@media (hover: hover) and (pointer: fine) {
+  .artifact-color-button:hover:not(:disabled) {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+    color: var(--a-hover-fg);
+  }
 }
 .artifact-color-swatch {
   display: inline-block;

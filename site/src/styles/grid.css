@@ -56,7 +56,7 @@ th:has(> .artifact-grid-sort) {
 }
 @media (hover: hover) and (pointer: fine) {
   .artifact-grid-sort:hover {
-    background: var(--a-hover);
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
     color: var(--a-hover-fg);
   }
 }
@@ -96,9 +96,11 @@ th[aria-sort="descending"] .artifact-grid-sort-mark {
   border: 1px solid var(--a-border-strong);
   cursor: pointer;
 }
-.artifact-grid-page:hover:not(:disabled) {
-  color: var(--a-fg-strong);
-  border-color: var(--a-accent);
+@media (hover: hover) and (pointer: fine) {
+  .artifact-grid-page:hover:not(:disabled) {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+    color: var(--a-hover-fg);
+  }
 }
 .artifact-grid-page:disabled {
   color: var(--a-muted);
@@ -147,7 +149,7 @@ th[aria-sort="descending"] .artifact-grid-sort-mark {
 }
 @media (hover: hover) and (pointer: fine) {
   .artifact-grid-group-toggle:hover {
-    background: var(--a-hover);
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
     color: var(--a-hover-fg);
   }
 }

@@ -19,9 +19,11 @@
   border: 1px solid var(--a-border-strong);
   cursor: pointer;
 }
-.artifact-home-button:hover:not(:disabled) {
-  color: var(--a-fg-strong);
-  border-color: var(--a-accent);
+@media (hover: hover) and (pointer: fine) {
+  .artifact-home-button:hover:not(:disabled) {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+    color: var(--a-hover-fg);
+  }
 }
 .artifact-home-error {
   color: var(--a-danger);

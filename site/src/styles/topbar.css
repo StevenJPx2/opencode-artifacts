@@ -64,12 +64,12 @@
   white-space: nowrap;
 }
 .artifact-theme-button[data-open] {
-  background: var(--a-hover);
+  background-image: linear-gradient(var(--a-hover), var(--a-hover));
   color: var(--a-hover-fg);
 }
 @media (hover: hover) and (pointer: fine) {
   .artifact-theme-button:hover {
-    background: var(--a-hover);
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
     color: var(--a-hover-fg);
   }
 }
@@ -149,7 +149,7 @@
 }
 .artifact-theme-menu ui-menu-radio-item[data-highlighted],
 .artifact-theme-menu ui-menu-radio-item:not([data-disabled]):hover {
-  background: var(--a-hover);
+  background-image: linear-gradient(var(--a-hover), var(--a-hover));
   color: var(--a-hover-fg);
 }
 .artifact-theme-menu ui-menu-radio-item[data-disabled] {
