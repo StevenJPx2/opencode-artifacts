@@ -11,6 +11,16 @@ function wrapTables(html: string): string {
   return html.replaceAll("<table>", '<div class="artifact-table"><table>').replaceAll("</table>", "</table></div>")
 }
 
+// Each heading links to itself: the whole heading is the link's hit area, and a dimmed # beside it
+// shows on hover.
+function linkHeadings(html: string): string {
+  return html.replace(
+    /<h([1-6]) id="([^"]+)">([\s\S]*?)<\/h\1>/g,
+    (_, level: string, id: string, content: string) =>
+      `<h${level} id="${id}">${content}<a class="artifact-heading-anchor" href="#${id}" aria-label="Link to this section">#</a></h${level}>`,
+  )
+}
+
 // Renders an artifact's Markdown to the HTML inside <main>, with the same Markdown features as an
 // Astro page (GFM, heading ids, smart quotes). Blocks that fail render as error boxes and are
 // listed in problems; nothing here throws for bad Markdown.
@@ -21,5 +31,5 @@ export async function renderBody(markdown: string, images: Readonly<Record<strin
     remarkPlugins: [remarkExtensions(EXTENSIONS, problems, images)],
   })
   const { code, metadata } = await processor.render(markdown)
-  return { body: wrapTables(addLightboxes(code)), headings: metadata.headings, problems }
+  return { body: linkHeadings(wrapTables(addLightboxes(code))), headings: metadata.headings, problems }
 }

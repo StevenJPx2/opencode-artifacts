@@ -141,7 +141,7 @@ describe("artifact Mermaid fences", () => {
 \`\`\`mermaid
 ${diagram}
 \`\`\``)
-    expect(html).toMatch(/<h1[^>]*>Diagram<\/h1>/)
+    expect(html).toMatch(/<h1[^>]*>Diagram<a [^>]*href="#[^"]+"[^>]*>#<\/a><\/h1>/)
     expect(html).toContain('id="mermaid1" class="artifact-mermaid artifact-zoom" data-diagram="mermaid1"')
     expect(html).toContain("<svg")
     expect(html).toContain("ondine-flowchart")
@@ -187,7 +187,7 @@ flowchart LR
 
   test("keeps Markdown without fences unchanged", async () => {
     const html = await renderMarkdown("# Plain\n\nSome **text** and a [link](https://example.com).")
-    expect(html).toMatch(/<h1[^>]*>Plain<\/h1>/)
+    expect(html).toMatch(/<h1[^>]*>Plain<a [^>]*href="#[^"]+"[^>]*>#<\/a><\/h1>/)
     expect(html).toContain("<strong>text</strong>")
     expect(html).not.toContain("<svg")
     expect(html).not.toContain("<figure")
@@ -280,7 +280,7 @@ describe("artifact markdown images", () => {
 
   test("keeps plain Markdown unchanged", async () => {
     const html = await renderMarkdown("# Plain\n\nJust text.")
-    expect(html).toMatch(/<h1[^>]*>Plain<\/h1>/)
+    expect(html).toMatch(/<h1[^>]*>Plain<a [^>]*href="#[^"]+"[^>]*>#<\/a><\/h1>/)
     expect(html).not.toContain("<figure")
     expect(html).not.toContain("data:image")
   })
@@ -321,4 +321,11 @@ describe("artifact lightbox", () => {
     expect(broken).not.toContain('class="artifact-zoom-open"')
     expect(await renderMarkdown("# Plain")).not.toContain('class="artifact-zoom-open"')
   })
+})
+
+test("headings link to themselves", async () => {
+  const html = await renderMarkdown("## Getting started\n\nText.")
+  expect(html).toContain(
+    '<h2 id="getting-started">Getting started<a class="artifact-heading-anchor" href="#getting-started" aria-label="Link to this section">#</a></h2>',
+  )
 })

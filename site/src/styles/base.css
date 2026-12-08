@@ -320,3 +320,43 @@ mark {
   padding: 0.75rem 1rem;
   text-align: left;
 }
+
+/* Heading links: the whole heading jumps to itself, and a dimmed # sits just left of it on hover. */
+:is(h1, h2, h3, h4, h5, h6):has(> .artifact-heading-anchor) {
+  position: relative;
+}
+.artifact-heading-anchor {
+  position: absolute;
+  inset: 0;
+  color: var(--a-muted);
+  text-decoration: none;
+  font-weight: 400;
+}
+.artifact-heading-anchor::before {
+  content: "#";
+}
+.artifact-heading-anchor {
+  font-size: 0;
+}
+.artifact-heading-anchor::before {
+  position: absolute;
+  right: 100%;
+  padding-right: 1ch;
+  font-size: 1rem;
+  line-height: inherit;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(h1, h2, h3, h4, h5, h6):hover > .artifact-heading-anchor::before {
+    opacity: 0.6;
+  }
+}
+.artifact-heading-anchor:focus-visible {
+  outline: 1px solid var(--a-accent);
+  outline-offset: 2px;
+}
+.artifact-heading-anchor:focus-visible::before {
+  opacity: 0.6;
+}
