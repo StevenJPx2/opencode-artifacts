@@ -6,7 +6,7 @@ const exact = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyl
 
 function refresh(): void {
   const now = Date.now()
-  for (const time of document.querySelectorAll<HTMLTimeElement>(".artifact-date time")) {
+  for (const time of document.querySelectorAll<HTMLTimeElement>(".artifact-stamp time")) {
     const then = Date.parse(time.dateTime)
     if (Number.isNaN(then)) continue
     time.textContent = relativeTime(then, now)

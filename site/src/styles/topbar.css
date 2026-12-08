@@ -30,20 +30,22 @@
   margin-left: auto;
   display: flex;
   gap: 2ch;
+  /* With the bar's own 1ch gap, the newer date sits as far from the theme button as from the older date. */
+  margin-right: 1ch;
   flex-shrink: 0;
   white-space: nowrap;
   color: var(--a-muted);
 }
-.artifact-date time {
+.artifact-stamp time {
   color: var(--a-fg);
 }
 @media (max-width: 40rem) {
-  .artifact-date[data-kind="published"]:not(:only-child) {
+  .artifact-stamp[data-kind="published"]:not(:only-child) {
     display: none;
   }
 }
 @media (max-width: 22rem) {
-  .artifact-date {
+  .artifact-stamp {
     font-size: 0.75rem;
   }
 }
