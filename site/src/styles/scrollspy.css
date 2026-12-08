@@ -63,6 +63,17 @@ h3[id] {
   opacity: 0;
   transition: opacity 150ms var(--rail-ease);
 }
+/* Expanded, subheading titles step in under their parent, with a faint guide down the indent.
+   The lines stay as they are, so the collapsed rail looks the same. */
+.artifact-rail [data-depth="1"] .artifact-rail-label {
+  padding-left: 2ch;
+}
+.artifact-rail [data-depth="2"] .artifact-rail-label {
+  padding-left: 4ch;
+}
+.artifact-rail :is([data-depth="1"], [data-depth="2"]) .artifact-rail-label {
+  background: linear-gradient(var(--a-border), var(--a-border)) 0.5ch 0 / 1px 100% no-repeat;
+}
 .artifact-rail a[aria-current] {
   color: var(--a-accent);
 }
