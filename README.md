@@ -52,6 +52,10 @@ The home page (`/`) lists every active page, newest first, with a delete button,
 token (`~/.config/opencode/artifacts/worker-token`) is entered; it stays in that browser's storage.
 The list comes from `GET /api/artifacts` with the token. Without it the page shows only the sign-in.
 
+## Markdown source
+
+Every page's Markdown is at `/<id>.md` (`text/markdown`), so agents can read a page without parsing its HTML. The page points there with `<link rel="alternate" type="text/markdown">` and an HTML comment at the top of its body.
+
 ## Link previews
 
 Every page has a description (its first paragraph), Open Graph and X card tags, and a preview image at `/<id>/og.png`: a 1200×630 card in the page's palette, drawn by the Worker with `cf-workers-og`. Pages ask search engines not to index them (`noindex` in the page and the `X-Robots-Tag` header).

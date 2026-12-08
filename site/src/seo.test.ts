@@ -38,3 +38,16 @@ test("descriptions come from the first paragraph and are cut at a word", () => {
   expect(long.length).toBeLessThanOrEqual(160)
   expect(long.endsWith("word…")).toBe(true)
 })
+
+test("a page's Markdown source is served at /<id>.md and pointed to from the page", async () => {
+  const markdown = "# Source\n\nSome *text*."
+  const { url, html } = await publish(markdown)
+  const path = new URL(url).pathname
+  expect(html).toContain(`<link rel="alternate" type="text/markdown" href="${path}.md"`)
+  expect(html).toMatch(new RegExp(`<!-- For agents: [^>]*${path}\\.md \\(text/markdown\\)\\. -->`))
+  const source = await fetch(url + ".md")
+  expect(source.status).toBe(200)
+  expect(source.headers.get("content-type")).toBe("text/markdown; charset=utf-8")
+  expect(await source.text()).toBe(markdown)
+  expect((await fetch(url.replace(/\/[^/]+$/, "/zzzzzz.md"))).status).toBe(404)
+})

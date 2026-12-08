@@ -20,6 +20,7 @@ if (view.kind === "legacy") return new Response(method === "HEAD" ? null : view.
 
 for (const [name, value] of await pageHeaders()) Astro.response.headers.set(name, value)
 const { artifact } = view
+const source = `/${id}.md`
 const image = new URL(`/${id}/og.png?v=${artifact.dates?.updated ?? 0}`, Astro.url).href
 ---
-<Artifact title={artifact.title} theme={artifact.theme} headings={artifact.headings} dates={artifact.dates} description={describeBody(artifact.body)} image={image}><Fragment set:html={artifact.body} /></Artifact>
+<Artifact title={artifact.title} theme={artifact.theme} headings={artifact.headings} dates={artifact.dates} description={describeBody(artifact.body)} image={image} source={source}><Fragment set:html={artifact.body} /></Artifact>

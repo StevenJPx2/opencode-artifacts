@@ -24,9 +24,11 @@ type Props = {
   dates: ArtifactDates | undefined
   description: string
   image: string
+  source: string
 }
-const { title, theme, headings, dates, description, image } = Astro.props
+const { title, theme, headings, dates, description, image, source } = Astro.props
 const url = new URL(Astro.url.pathname, Astro.url)
+const agentNote = `<!-- For agents: this page's Markdown source is at ${new URL(source, url).href} (text/markdown). -->`
 const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) ? theme : undefined)
 ---
 <!doctype html>
@@ -49,9 +51,11 @@ const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) 
   twitter={{ card: "summary_large_image", title, description: description || undefined, image, imageAlt: title }}
   extend={{ meta: [{ name: "theme-color", content: themeColor(family) }] }}
 />
+<link rel="alternate" type="text/markdown" href={source} title="Markdown source">
 <script is:inline set:html={HEAD_SCRIPT}></script>
 </head>
 <body>
+<Fragment set:html={agentNote} />
 <TopBar title={title} family={family} mode={mode} dates={dates} />
 <main class="artifact"><slot /></main>
 <Scrollspy headings={headings} />
