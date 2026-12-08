@@ -296,6 +296,12 @@ summary {
   cursor: pointer;
   color: var(--a-fg-strong);
 }
+/* A disclosure's border brightens while its summary is hovered. */
+@media (hover: hover) and (pointer: fine) {
+  details:has(> summary:hover) {
+    border-color: var(--a-border-strong);
+  }
+}
 details[open] > summary {
   margin-bottom: 0.4rem;
 }
