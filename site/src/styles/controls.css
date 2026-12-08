@@ -51,10 +51,12 @@
 .artifact-date-input::placeholder {
   color: var(--a-muted);
 }
-.artifact-select-trigger:hover,
-.artifact-combobox-field:hover,
-.artifact-date-field:hover {
-  border-color: var(--a-accent);
+@media (hover: hover) and (pointer: fine) {
+  .artifact-select-trigger:hover,
+  .artifact-combobox-field:hover,
+  .artifact-date-field:hover {
+    border-color: var(--a-accent);
+  }
 }
 .artifact-select-trigger:focus-visible,
 .artifact-combobox-field:focus-within,
@@ -114,8 +116,8 @@ input.artifact-date-input {
 /* Hover only lightens the background behind the ×; nothing is drawn over the chip. */
 .artifact-combobox-chip-remove:hover,
 .artifact-combobox-chip-remove:focus-visible {
-  color: var(--a-fg-strong);
-  background: var(--a-border);
+  color: var(--a-hover-fg);
+  background: var(--a-hover);
 }
 .artifact-combobox-chip ui-combobox-chip-remove {
   display: flex;
@@ -148,10 +150,12 @@ input.artifact-date-input {
   border: 0;
   cursor: pointer;
 }
-.artifact-combobox-open:hover,
-.artifact-icon-button:hover {
-  color: var(--a-fg-strong);
-  background: var(--a-surface);
+@media (hover: hover) and (pointer: fine) {
+  .artifact-combobox-open:hover,
+  .artifact-icon-button:hover {
+    color: var(--a-hover-fg);
+    background: var(--a-hover);
+  }
 }
 
 /* Popups: never taller than 20rem or the room they have, scrolling inside. */
@@ -192,8 +196,8 @@ input.artifact-date-input {
   outline: none;
 }
 .artifact-choice-item[data-highlighted] {
-  background: var(--a-surface);
-  color: var(--a-fg-strong);
+  background: var(--a-hover);
+  color: var(--a-hover-fg);
 }
 .artifact-choice-item[data-empty] {
   display: none;
@@ -261,8 +265,8 @@ input.artifact-date-input {
 }
 .artifact-calendar-grid ui-calendar-day:hover,
 .artifact-calendar-grid ui-calendar-day:focus-visible {
-  background: var(--a-surface);
-  color: var(--a-fg-strong);
+  background: var(--a-hover);
+  color: var(--a-hover-fg);
   outline: none;
 }
 .artifact-calendar-grid ui-calendar-day[data-today] {

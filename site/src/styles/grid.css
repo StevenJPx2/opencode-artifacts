@@ -56,7 +56,8 @@ th:has(> .artifact-grid-sort) {
 }
 @media (hover: hover) and (pointer: fine) {
   .artifact-grid-sort:hover {
-    background: color-mix(in oklab, var(--a-surface), var(--a-fg) 8%);
+    background: var(--a-hover);
+    color: var(--a-hover-fg);
   }
 }
 .artifact-grid-sort:focus-visible {
@@ -144,8 +145,11 @@ th[aria-sort="descending"] .artifact-grid-sort-mark {
   border: 0;
   cursor: pointer;
 }
-.artifact-grid-group-toggle:hover {
-  background: var(--a-bg);
+@media (hover: hover) and (pointer: fine) {
+  .artifact-grid-group-toggle:hover {
+    background: var(--a-hover);
+    color: var(--a-hover-fg);
+  }
 }
 .artifact-grid-copies {
   margin-left: 1ch;

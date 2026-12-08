@@ -82,3 +82,13 @@ Its styles go in `site/src/styles/callout.css`, imported by `Artifact.astro`. Ad
 
 Run from the repository root: `bun run test` builds the site, starts it with `wrangler dev`, and
 publishes test documents to it (`test/worker.ts`).
+
+## Hover
+
+One rule for the whole page, in `styles/base.css`:
+
+- Controls with a border (buttons, fields, the pager, copy) take an accent border and brighter text. No fill.
+- Borderless items (menu and list options, calendar days, table headers, the group toggle, the theme button, icon buttons, chip ×) swap colors: `--a-hover` (the text color) as their fill and `--a-hover-fg` (the page color) as their text, with everything inside them following. That reads lighter on dark palettes and darker on light ones.
+- Text (links, the contents rail) changes color only.
+- An option reached with the arrow keys looks the same as one under the pointer; tabbing to a control shows the accent focus outline.
+- Pointer hover styles sit inside `@media (hover: hover) and (pointer: fine)`, so a tap on a phone leaves nothing stuck. Hover changes are instant.

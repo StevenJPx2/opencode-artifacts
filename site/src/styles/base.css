@@ -41,6 +41,49 @@ a {
   color: var(--a-link);
   text-decoration: underline;
 }
+/* Hover, everywhere: bordered controls take an accent border; borderless items swap to the text
+   color as their fill with the page color as their text (lighter on dark palettes, darker on light
+   ones), and everything inside them follows; text changes color only. */
+:root {
+  --a-hover: var(--a-fg);
+  --a-hover-fg: var(--a-bg);
+}
+:is(
+    .artifact-grid-sort,
+    .artifact-grid-group-toggle,
+    .artifact-theme-button,
+    .artifact-theme-menu ui-menu-radio-item,
+    .artifact-choice-item,
+    .artifact-calendar-grid ui-calendar-day,
+    .artifact-icon-button,
+    .artifact-combobox-open,
+    .artifact-combobox-chip-remove
+  ):is(:hover, :focus-visible, [data-highlighted], [data-open])
+  :is(*, ::before, ::after),
+:is(
+    .artifact-grid-sort,
+    .artifact-grid-group-toggle,
+    .artifact-theme-button,
+    .artifact-theme-menu ui-menu-radio-item,
+    .artifact-choice-item,
+    .artifact-calendar-grid ui-calendar-day,
+    .artifact-icon-button,
+    .artifact-combobox-open,
+    .artifact-combobox-chip-remove
+  ):is(:hover, :focus-visible, [data-highlighted], [data-open])::before,
+:is(
+    .artifact-grid-sort,
+    .artifact-grid-group-toggle,
+    .artifact-theme-button,
+    .artifact-theme-menu ui-menu-radio-item,
+    .artifact-choice-item,
+    .artifact-calendar-grid ui-calendar-day,
+    .artifact-icon-button,
+    .artifact-combobox-open,
+    .artifact-combobox-chip-remove
+  ):is(:hover, :focus-visible, [data-highlighted], [data-open])::after {
+  color: inherit;
+}
 a:hover {
   color: var(--a-link-hover);
 }
@@ -236,9 +279,12 @@ input[type="button"] {
   color: var(--a-fg-strong);
   cursor: pointer;
 }
-button:hover,
-input[type="submit"]:hover {
-  border-color: var(--a-accent);
+@media (hover: hover) and (pointer: fine) {
+  button:hover,
+  input[type="submit"]:hover {
+    border-color: var(--a-accent);
+    color: var(--a-fg-strong);
+  }
 }
 input:focus-visible,
 select:focus-visible,

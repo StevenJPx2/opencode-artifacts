@@ -63,10 +63,15 @@
   border-radius: 0;
   white-space: nowrap;
 }
-.artifact-theme-button:hover,
 .artifact-theme-button[data-open] {
-  background: var(--a-bg);
-  color: var(--a-fg-strong);
+  background: var(--a-hover);
+  color: var(--a-hover-fg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .artifact-theme-button:hover {
+    background: var(--a-hover);
+    color: var(--a-hover-fg);
+  }
 }
 .artifact-theme-button:focus-visible {
   outline: 1px solid var(--a-accent);
@@ -144,8 +149,8 @@
 }
 .artifact-theme-menu ui-menu-radio-item[data-highlighted],
 .artifact-theme-menu ui-menu-radio-item:not([data-disabled]):hover {
-  background: var(--a-surface);
-  color: var(--a-fg-strong);
+  background: var(--a-hover);
+  color: var(--a-hover-fg);
 }
 .artifact-theme-menu ui-menu-radio-item[data-disabled] {
   opacity: 0.45;

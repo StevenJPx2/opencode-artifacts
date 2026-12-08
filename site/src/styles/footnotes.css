@@ -1,13 +1,9 @@
-/* Footnotes: set apart at the bottom on a darker panel, and previewed in a card from their marks. */
+/* Footnotes: a divider line and a compact list at the bottom, previewed in a card from their marks. */
 section.footnotes {
   margin-top: 3rem;
-  padding: 1rem 1.25rem 0.5rem;
   font-size: 0.85rem;
-  color: var(--a-fg);
-  background: color-mix(in oklab, var(--a-bg), black 22%);
-  border-top: 1px solid var(--a-border-strong);
 }
-/* The renderer's "Footnotes" heading is for screen readers; the panel shows its own small label. */
+/* The renderer's "Footnotes" heading is for screen readers; the divider shows its own label. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -16,21 +12,37 @@ section.footnotes {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* A terminal-style divider labels the notes; the line runs to the column's edge and is cut there. */
 section.footnotes::before {
-  content: "footnotes";
+  content: "── footnotes " "────────────────────────────────────────────────────────────────────────────────────────────────" / "";
   display: block;
-  margin-bottom: 0.5rem;
-  color: var(--a-muted);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-[data-mode="light"] section.footnotes {
-  background: color-mix(in oklab, var(--a-bg), black 5%);
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--a-border-strong);
+  font-size: 0.8rem;
 }
 section.footnotes ol {
   margin: 0;
-  padding-left: 2.5ch;
+  padding: 0;
+  list-style: none;
+  counter-reset: footnote;
+}
+section.footnotes li {
+  display: grid;
+  grid-template-columns: 4ch 1fr;
+  padding: 0.15rem 0;
+  counter-increment: footnote;
+}
+section.footnotes li::before {
+  content: "[" counter(footnote) "]" / "";
+  color: var(--a-accent);
+}
+section.footnotes li > * {
+  grid-column: 2;
+}
+section.footnotes li p {
+  margin: 0;
 }
 section.footnotes li:target {
   outline: 1px solid var(--a-accent);
