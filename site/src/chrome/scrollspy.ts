@@ -46,8 +46,8 @@ function update(): void {
   fillSegments(line, end)
 }
 
-// One segment per section under the strip (subsections fold into theirs): read sections fill,
-// the current one fills as it scrolls by.
+// One segment per section under the strip (subsections fold into theirs), sized by the section's
+// length: read sections fill, the current one fills as it scrolls by.
 const segments = Array.from(strip?.querySelectorAll<HTMLElement>(".artifact-strip-progress i") ?? [])
 const starts = segments.map((segment) => document.getElementById(segment.dataset.at ?? ""))
 function fillSegments(line: number, end: number): void {
@@ -56,6 +56,9 @@ function fillSegments(line: number, end: number): void {
   segments.forEach((segment, index) => {
     const top = tops[index] ?? 0
     const next = tops[index + 1] ?? bottom
+    // Each segment is as long as its section, so the strip shows how long each one is and fills
+    // at the same pace throughout.
+    segment.style.flexGrow = String(Math.max(1, next - top))
     const fill = window.scrollY >= end - 2 ? 1 : (line - top) / Math.max(1, next - top)
     segment.style.setProperty("--fill", String(Math.min(1, Math.max(0, fill))))
   })
