@@ -106,12 +106,15 @@ if (figures.length > 0) {
 
   const show = (figure: HTMLElement | undefined): void => {
     open?.classList.remove("is-open")
+    open?.style.removeProperty("height")
     open = figure
     figure?.classList.add("is-open")
     root.style.overflow = figure ? "hidden" : ""
     if (figure) {
       figure.tabIndex = -1
       zooms.get(figure)?.(ZOOM_STEPS.indexOf(1))
+      // The panel keeps its fitted size while zooming; the view scrolls instead.
+      figure.style.height = figure.offsetHeight + "px"
     }
     if (figure) figure.querySelector<HTMLElement>(".artifact-zoom-close")?.focus({ preventScroll: true })
   }
@@ -139,6 +142,17 @@ if (figures.length > 0) {
       close()
     })
   }
+  // A click on the dimmed page closes the view, and goes no further.
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!open || open.contains(event.target as Node)) return
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    },
+    { capture: true },
+  )
   addEventListener("popstate", () => show(fromHash()))
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && open) {
