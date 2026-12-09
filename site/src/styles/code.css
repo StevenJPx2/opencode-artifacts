@@ -10,7 +10,7 @@
   color: var(--a-fg);
 }
 .artifact-code-lang,
-.artifact-copy {
+:is(.artifact-copy, .artifact-wrap) {
   position: absolute;
   top: 0;
   font: inherit;
@@ -26,7 +26,7 @@
   border-top: 0;
   border-left: 0;
 }
-.artifact-copy {
+:is(.artifact-copy, .artifact-wrap) {
   right: 0;
   border-top: 0;
   border-right: 0;
@@ -34,26 +34,43 @@
 }
 /* With a mouse, copy shows while the block is hovered; touch screens always show it. */
 @media (hover: hover) and (pointer: fine) {
-  .artifact-copy {
+  :is(.artifact-copy, .artifact-wrap) {
     opacity: 0;
     transition: opacity 150ms ease;
   }
-  .artifact-code:hover .artifact-copy,
-  .artifact-copy:focus-visible,
+  .artifact-code:hover :is(.artifact-copy, .artifact-wrap),
+  :is(.artifact-copy, .artifact-wrap):focus-visible,
   .artifact-copy[data-copied] {
     opacity: 1;
   }
-  .artifact-copy:hover {
+  :is(.artifact-copy, .artifact-wrap):hover {
     background-image: linear-gradient(var(--a-hover), var(--a-hover));
     color: var(--a-hover-fg);
   }
 }
-.artifact-copy:focus-visible {
+:is(.artifact-copy, .artifact-wrap):focus-visible {
   outline: 1px solid var(--a-accent);
   outline-offset: -1px;
 }
 .artifact-copy[data-copied] {
   color: var(--a-accent);
+}
+/* Wrap and copy sit together in the block's top-right corner (src/chrome/copy.ts groups them). */
+.artifact-code-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+}
+.artifact-code-actions > * {
+  position: static;
+}
+.artifact-wrap[aria-pressed="true"] {
+  color: var(--a-accent);
+}
+.artifact-code[data-wrap] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .artifact-code:has(.artifact-code-lang) pre,
 .artifact-code:has(.artifact-copy:not([hidden])) pre {
