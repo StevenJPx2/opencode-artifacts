@@ -200,8 +200,8 @@ html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view > svg[
   pointer-events: none;
 }
 
-/* Mouse: the controls float over the diagram's top-right corner and show only while it's hovered,
-   so no strip is kept under it. */
+/* Mouse: the controls float over the diagram's top-right corner and show while it's hovered,
+   faded until the controls themselves are hovered; no strip is kept under it. */
 @media (hover: hover) and (pointer: fine) {
   html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
     top: 0.5rem;
@@ -209,7 +209,10 @@ html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view > svg[
     bottom: auto;
     opacity: 0;
   }
-  html[data-zoom-script] .artifact-zoom:not(.is-open):is(:hover, :focus-within) > .artifact-zoom-inline {
+  html[data-zoom-script] .artifact-zoom:not(.is-open):hover > .artifact-zoom-inline {
+    opacity: 0.4;
+  }
+  html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline:is(:hover, :focus-within) {
     opacity: 1;
   }
   html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view {

@@ -68,14 +68,15 @@ function makeZoom(svg: SVGSVGElement | null, base: () => number | undefined, cla
 // Undefined leaves the layout width alone.
 const MIN_PAGE_HEIGHT = 160
 function pageWidth(view: HTMLElement, svg: SVGSVGElement, zoomed: boolean): number | undefined {
+  // The width the page lays it out at, measured while no width of ours is set.
+  if (!svg.hasAttribute("data-sized") || svg.dataset.layoutWidth === undefined) {
+    const width = svg.hasAttribute("data-sized") ? 0 : svg.getBoundingClientRect().width
+    if (width > 0) svg.dataset.layoutWidth = String(width)
+  }
+  const layout = Number(svg.dataset.layoutWidth) || view.clientWidth
   const box = svg.viewBox.baseVal
-  if (!box || box.width <= 0) return zoomed ? svg.getBoundingClientRect().width : undefined
-  const ratio = box.height / box.width
-  const style = getComputedStyle(view)
-  const room = view.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-  const max = parseFloat(svg.style.maxWidth) || box.width
-  const layout = Math.min(room, max)
-  if (layout * ratio >= MIN_PAGE_HEIGHT) return zoomed ? layout : undefined
+  const ratio = box && box.width > 0 ? box.height / box.width : 0
+  if (ratio === 0 || layout * ratio >= MIN_PAGE_HEIGHT) return zoomed ? layout : undefined
   return MIN_PAGE_HEIGHT / ratio
 }
 
@@ -108,7 +109,16 @@ function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
   if (closeLink) expanded.bar.appendChild(closeLink)
   figure.insertBefore(expanded.bar, figure.firstChild)
   addKeys(figure, expanded)
-  addEventListener("resize", () => page.apply(), { passive: true })
+  addEventListener(
+    "resize",
+    () => {
+      if (svg) delete svg.dataset.layoutWidth
+      svg?.removeAttribute("data-sized")
+      svg?.style.removeProperty("width")
+      page.apply()
+    },
+    { passive: true },
+  )
   page.apply()
   return { page, expanded }
 }
