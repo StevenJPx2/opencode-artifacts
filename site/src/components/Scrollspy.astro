@@ -20,14 +20,13 @@ const top = Math.min(...items.map((heading) => heading.depth))
   <div class="artifact-strip">
     <button class="artifact-strip-button" type="button" aria-expanded="false" aria-controls="artifact-strip-list">
       <span class="artifact-strip-path"><span class="artifact-strip-parent"></span><span class="artifact-strip-current">{items[0].text}</span></span>
-      <span class="artifact-strip-count">1/{items.length}</span>
       <span class="artifact-strip-caret" aria-hidden="true">▾</span>
       <span class="artifact-strip-progress" aria-hidden="true"></span>
     </button>
     <nav class="artifact-strip-list" id="artifact-strip-list" aria-label="Contents" hidden>
       <ol>
         {items.map((heading) => (
-          <li data-depth={heading.depth - top}><a href={"#" + heading.slug}>{heading.text}</a></li>
+          <li data-depth={heading.depth - top}><a href={"#" + heading.slug}><span class="artifact-rail-line" aria-hidden="true"></span><span class="artifact-strip-label">{heading.text}</span></a></li>
         ))}
       </ol>
     </nav>

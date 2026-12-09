@@ -22,7 +22,6 @@ function label(id: string): void {
     .find((other) => depthOf(other) < depthOf(link))
   strip.querySelector(".artifact-strip-current")!.textContent = link.textContent
   strip.querySelector(".artifact-strip-parent")!.textContent = parent?.textContent ?? ""
-  strip.querySelector(".artifact-strip-count")!.textContent = `${index + 1}/${stripLinks.length}`
 }
 
 function mark(id: string): void {
@@ -45,6 +44,12 @@ function update(): void {
   if (window.scrollY >= end - 2) current = targets.at(-1)
   if (current) mark(current.id)
   strip?.style.setProperty("--progress", String(end > 0 ? Math.min(1, window.scrollY / end) : 1))
+}
+
+// The strip sits flush under the top bar, whatever height the bar has on this screen.
+const bar = document.querySelector<HTMLElement>(".artifact-bar")
+if (bar && strip) {
+  new ResizeObserver(() => document.documentElement.style.setProperty("--a-bar-height", bar.offsetHeight + "px")).observe(bar)
 }
 
 if (targets.length > 0) {

@@ -6,7 +6,8 @@ h2[id],
 h3[id] {
   scroll-margin-top: 3rem;
 }
-.artifact-rail ol {
+.artifact-rail ol,
+.artifact-strip-list ol {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -129,7 +130,7 @@ h3[id] {
 }
 
 /* Phones and tablets: a strip fixed under the top bar names the current section ("Parent › Section")
-   with a count and a progress line along its bottom. A tap opens the full list over the page, so
+   and a progress line along its bottom. A tap opens the full list over the page, so
    nothing behind it moves. */
 .artifact-strip {
   display: none;
@@ -197,7 +198,6 @@ h3[id] {
   .artifact-strip-current {
     color: var(--a-fg-strong);
   }
-  .artifact-strip-count,
   .artifact-strip-caret {
     flex-shrink: 0;
     color: var(--a-muted);
@@ -229,35 +229,51 @@ h3[id] {
   .artifact-strip-list[hidden] {
     display: none;
   }
+  /* Open, the list reads like the desktop rail: a line per heading, shorter for subheadings,
+     titles indented with guides, the current one in the accent color. */
   .artifact-strip-list a {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1.25rem 1fr;
     align-items: center;
+    gap: 1ch;
     min-height: 2.75rem;
     padding: 0 1.25rem;
-    color: var(--a-fg);
-    overflow-wrap: anywhere;
+    color: var(--a-muted);
+    text-decoration: none;
     -webkit-tap-highlight-color: transparent;
   }
   .artifact-strip-list a:active {
     background-image: linear-gradient(var(--a-hover), var(--a-hover));
   }
-  .artifact-strip-list [data-depth="1"] a {
-    margin-left: calc(1.25rem + 0.5ch);
-    padding-left: 1.5ch;
-    border-left: 1px solid var(--a-border);
+  .artifact-strip-list [data-depth="1"] .artifact-rail-line {
+    width: 0.85rem;
   }
-  .artifact-strip-list [data-depth="2"] a {
-    margin-left: calc(1.25rem + 0.5ch);
-    padding-left: 3.5ch;
-    border-left: 1px solid var(--a-border);
-    background: linear-gradient(var(--a-border), var(--a-border)) 1.5ch 0 / 1px 100% no-repeat;
-    color: var(--a-muted);
+  .artifact-strip-list [data-depth="2"] .artifact-rail-line {
+    width: 0.5rem;
+  }
+  .artifact-strip-label {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+  .artifact-strip-list :is([data-depth="1"], [data-depth="2"]) .artifact-strip-label {
+    --guide: linear-gradient(var(--a-border), var(--a-border));
+    background: var(--guide) 0.5ch 0 / 1px 100% no-repeat;
+  }
+  .artifact-strip-list [data-depth="1"] .artifact-strip-label {
+    padding-left: 2ch;
+  }
+  .artifact-strip-list [data-depth="2"] .artifact-strip-label {
+    padding-left: 4ch;
+    background:
+      var(--guide) 0.5ch 0 / 1px 100% no-repeat,
+      var(--guide) 2.5ch 0 / 1px 100% no-repeat;
   }
   .artifact-strip-list a[aria-current] {
     color: var(--a-accent);
   }
-  .artifact-strip-list a[aria-current]::before {
-    content: "> ";
-    white-space: pre;
+  .artifact-strip-list a[aria-current] .artifact-rail-line {
+    background: var(--a-accent);
   }
 }
