@@ -32,7 +32,17 @@
   border-right: 0;
   cursor: pointer;
 }
+/* With a mouse, copy shows while the block is hovered; touch screens always show it. */
 @media (hover: hover) and (pointer: fine) {
+  .artifact-copy {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .artifact-code:hover .artifact-copy,
+  .artifact-copy:focus-visible,
+  .artifact-copy[data-copied] {
+    opacity: 1;
+  }
   .artifact-copy:hover {
     background-image: linear-gradient(var(--a-hover), var(--a-hover));
     color: var(--a-hover-fg);
