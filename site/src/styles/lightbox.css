@@ -175,9 +175,16 @@ html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
 html[data-zoom-script] .artifact-zoom:not(.is-open):is(:hover, :focus-within, .is-zoomed) > .artifact-zoom-inline {
   opacity: 1;
 }
-@media (hover: none) {
+/* Phones and touch screens: no page zoom, just the expand button, in the bottom-right corner
+   where it hides the least of the diagram. */
+@media (hover: none), (max-width: 40rem) {
   html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
+    top: auto;
+    bottom: 0.5rem;
     opacity: 1;
+  }
+  .artifact-zoom-inline > :not(:last-child) {
+    display: none;
   }
 }
 html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view {
