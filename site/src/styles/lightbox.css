@@ -156,3 +156,41 @@ html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-view > svg {
   height: auto;
   margin: 0 auto;
 }
+
+/* On the page: zoom buttons and an expand button in the diagram's corner, shown on hover (always
+   on touch). Zoomed in, the diagram scrolls inside its box and a click no longer expands it. */
+.artifact-zoom-inline {
+  display: none;
+}
+html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
+  display: flex;
+  gap: 0.5ch;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+html[data-zoom-script] .artifact-zoom:not(.is-open):is(:hover, :focus-within, .is-zoomed) > .artifact-zoom-inline {
+  opacity: 1;
+}
+@media (hover: none) {
+  html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
+    opacity: 1;
+  }
+}
+html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+html[data-zoom-script] .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-view {
+  cursor: grab;
+}
+/* !important beats Ondine's inline max-width, as in the expanded view. */
+html[data-zoom-script] .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-view > svg {
+  max-width: none !important;
+}
+.artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-open {
+  pointer-events: none;
+}

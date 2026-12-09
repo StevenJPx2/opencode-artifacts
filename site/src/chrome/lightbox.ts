@@ -27,17 +27,44 @@ function zoomButton(label: string, text: string): HTMLButtonElement {
   return element
 }
 
-// Builds the toolbar once per figure and returns a setter for its zoom step.
-function addTools(figure: HTMLElement): (step: number) => void {
-  const toolbar = document.createElement("div")
-  toolbar.className = "artifact-zoom-tools"
+// A row of zoom buttons for one size of the diagram. base gives the width at "fit"; at fit on the
+// page the diagram keeps its own layout width.
+type Zoom = { bar: HTMLElement; set: (step: number) => void; step: () => number; apply: () => void }
+const FIT = ZOOM_STEPS.indexOf(1)
+
+function makeZoom(svg: SVGSVGElement | null, base: () => number | undefined, className: string): Zoom {
+  const bar = document.createElement("div")
+  bar.className = className
   const zoomOut = zoomButton("Zoom out", "−")
-  const zoomLevel = zoomButton("Fit to view", "fit")
+  const zoomLevel = zoomButton("Fit", "fit")
   const zoomIn = zoomButton("Zoom in", "+")
-  for (const control of [zoomOut, zoomLevel, zoomIn]) toolbar.appendChild(control)
-  const closeLink = figure.querySelector(".artifact-zoom-close")
-  if (closeLink) toolbar.appendChild(closeLink)
-  figure.insertBefore(toolbar, figure.firstChild)
+  for (const control of [zoomOut, zoomLevel, zoomIn]) bar.appendChild(control)
+  let step = FIT
+  const apply = (): void => {
+    const zoom = ZOOM_STEPS[step] ?? 1
+    const width = base()
+    if (svg) {
+      if (width === undefined) svg.style.removeProperty("width")
+      else svg.style.width = Math.round(width * zoom) + "px"
+    }
+    zoomLevel.textContent = zoom === 1 ? "fit" : Math.round(zoom * 100) + "%"
+    zoomOut.disabled = step === 0
+    zoomIn.disabled = step === ZOOM_STEPS.length - 1
+    bar.dispatchEvent(new CustomEvent("zoom", { detail: zoom }))
+  }
+  const set = (next: number): void => {
+    step = Math.max(0, Math.min(ZOOM_STEPS.length - 1, next))
+    apply()
+  }
+  zoomOut.addEventListener("click", () => set(step - 1))
+  zoomIn.addEventListener("click", () => set(step + 1))
+  zoomLevel.addEventListener("click", () => set(FIT))
+  return { bar, set, step: () => step, apply }
+}
+
+// Wraps the diagram in a scrolling view and gives it two sets of zoom controls: one in its corner
+// on the page, one in the expanded view's toolbar. Each keeps its own level.
+function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
   const view = document.createElement("div")
   view.className = "artifact-zoom-view"
   const svg = figure.querySelector<SVGSVGElement>(":scope > svg")
@@ -46,33 +73,47 @@ function addTools(figure: HTMLElement): (step: number) => void {
     view.appendChild(svg)
   }
   addDrag(view)
-  let step: number = ZOOM_STEPS.indexOf(1)
-  const set = (next: number): void => {
-    step = Math.max(0, Math.min(ZOOM_STEPS.length - 1, next))
-    const zoom = ZOOM_STEPS[step] ?? 1
-    if (svg) svg.style.width = Math.round(fitWidth(view, svg) * zoom) + "px"
-    zoomLevel.textContent = zoom === 1 ? "fit" : Math.round(zoom * 100) + "%"
-    zoomOut.disabled = step === 0
-    zoomIn.disabled = step === ZOOM_STEPS.length - 1
-  }
-  zoomOut.addEventListener("click", () => set(step - 1))
-  zoomIn.addEventListener("click", () => set(step + 1))
-  zoomLevel.addEventListener("click", () => set(ZOOM_STEPS.indexOf(1)))
+  let pageWidth: number | undefined
+  const page = makeZoom(
+    svg,
+    () => {
+      if (page.step() === FIT) return undefined
+      if (pageWidth === undefined && svg) pageWidth = svg.getBoundingClientRect().width
+      return pageWidth
+    },
+    "artifact-zoom-inline",
+  )
+  page.bar.addEventListener("zoom", (event) => figure.classList.toggle("is-zoomed", (event as CustomEvent<number>).detail !== 1))
+  const expand = zoomButton("Expand view", "⤢")
+  expand.addEventListener("click", () => figure.querySelector<HTMLElement>(".artifact-zoom-open")?.click())
+  page.bar.appendChild(expand)
+  figure.appendChild(page.bar)
+
+  const expanded = makeZoom(svg, () => (svg ? fitWidth(view, svg) : undefined), "artifact-zoom-tools")
+  const closeLink = figure.querySelector(".artifact-zoom-close")
+  if (closeLink) expanded.bar.appendChild(closeLink)
+  figure.insertBefore(expanded.bar, figure.firstChild)
+  addKeys(figure, expanded)
+  return { page, expanded }
+}
+
+// In the expanded view: + / - / 0, and Ctrl/⌘ + wheel.
+function addKeys(figure: HTMLElement, zoom: Zoom): void {
   figure.addEventListener("keydown", (event) => {
-    if (event.key === "+" || event.key === "=") set(step + 1)
-    else if (event.key === "-") set(step - 1)
-    else if (event.key === "0") set(ZOOM_STEPS.indexOf(1))
+    if (!figure.classList.contains("is-open")) return
+    if (event.key === "+" || event.key === "=") zoom.set(zoom.step() + 1)
+    else if (event.key === "-") zoom.set(zoom.step() - 1)
+    else if (event.key === "0") zoom.set(FIT)
   })
   figure.addEventListener(
     "wheel",
     (event) => {
-      if (!event.ctrlKey && !event.metaKey) return
+      if (!figure.classList.contains("is-open") || (!event.ctrlKey && !event.metaKey)) return
       event.preventDefault()
-      set(step + (event.deltaY < 0 ? 1 : -1))
+      zoom.set(zoom.step() + (event.deltaY < 0 ? 1 : -1))
     },
     { passive: false },
   )
-  return set
 }
 
 // A mouse drags the view around; touch keeps its own scrolling.
@@ -107,14 +148,14 @@ if (figures.length > 0) {
   const show = (figure: HTMLElement | undefined): void => {
     open?.classList.remove("is-open")
     open?.style.removeProperty("height")
-    // Zoom belongs to the expanded view; the diagram goes back to its page size.
-    open?.querySelector<SVGSVGElement>(".artifact-zoom-view > svg")?.style.removeProperty("width")
+    // The diagram goes back to the size it had on the page.
+    if (open) zooms.get(open)?.page.apply()
     open = figure
     figure?.classList.add("is-open")
     root.style.overflow = figure ? "hidden" : ""
     if (figure) {
       figure.tabIndex = -1
-      zooms.get(figure)?.(ZOOM_STEPS.indexOf(1))
+      zooms.get(figure)?.expanded.set(FIT)
       // The panel keeps its fitted size while zooming; the view scrolls instead.
       figure.style.height = figure.offsetHeight + "px"
     }
