@@ -126,8 +126,8 @@ async function buildCases(): Promise<LayoutCase[]> {
   const withRail = await renderMarkdown(longHeadings, { title: "Title ".repeat(30) })
   cases.push({ name: "scrollspy: long headings", html: withRail })
   cases.push({
-    name: "scrollspy: sheet open",
-    html: withRail.replace('<details class="artifact-sheet">', '<details class="artifact-sheet" open>'),
+    name: "scrollspy: rail open",
+    html: withRail.replace('<nav class="artifact-rail"', '<nav class="artifact-rail" data-open'),
   })
   cases.push({
     name: "raw html: bare wide table",

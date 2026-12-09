@@ -1,5 +1,5 @@
-const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".artifact-rail a, .artifact-sheet a"))
-const sheet = document.querySelector<HTMLDetailsElement>(".artifact-sheet")
+const rail = document.querySelector<HTMLElement>(".artifact-rail")
+const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".artifact-rail a"))
 const targets = [...new Set(links.map((link) => decodeURIComponent(link.hash.slice(1))))]
   .map((id) => document.getElementById(id))
   .filter((element): element is HTMLElement => element !== null)
@@ -29,7 +29,23 @@ if (targets.length > 0) {
   update()
 }
 
-for (const link of links) link.addEventListener("click", () => sheet?.removeAttribute("open"))
+// Without a mouse the rail opens on a tap: the first tap opens it, a tap on a title then jumps.
+const touch = matchMedia("(max-width: 64rem), (hover: none)")
+function close(): void {
+  rail?.removeAttribute("data-open")
+}
+rail?.addEventListener("click", (event) => {
+  if (!touch.matches) return
+  if (rail.hasAttribute("data-open")) {
+    if ((event.target as Element).closest("a")) close()
+    return
+  }
+  event.preventDefault()
+  rail.setAttribute("data-open", "")
+})
+document.addEventListener("click", (event) => {
+  if (rail && !rail.contains(event.target as Node)) close()
+})
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") sheet?.removeAttribute("open")
+  if (event.key === "Escape") close()
 })

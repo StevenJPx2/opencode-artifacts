@@ -17,14 +17,4 @@ const top = Math.min(...items.map((heading) => heading.depth))
       ))}
     </ol>
   </nav>
-  <details class="artifact-sheet">
-    <summary aria-label="Contents">≡</summary>
-    <nav aria-label="Contents">
-      <ol>
-        {items.map((heading) => (
-          <li data-depth={heading.depth - top}><a href={"#" + heading.slug}>{heading.text}</a></li>
-        ))}
-      </ol>
-    </nav>
-  </details>
 )}

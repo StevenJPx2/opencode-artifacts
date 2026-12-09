@@ -3,14 +3,12 @@ h2[id],
 h3[id] {
   scroll-margin-top: 3rem;
 }
-.artifact-rail ol,
-.artifact-sheet ol {
+.artifact-rail ol {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.artifact-rail a,
-.artifact-sheet a {
+.artifact-rail a {
   text-decoration: none;
 }
 
@@ -87,22 +85,36 @@ h3[id] {
 .artifact-rail a[aria-current] .artifact-rail-line {
   background: var(--a-accent);
 }
-.artifact-rail:hover,
-.artifact-rail:focus-within {
+.artifact-rail[data-open],
+.artifact-rail:has(:focus-visible) {
   transform: translate(0, -50%);
   background-color: var(--a-surface);
   border-color: var(--a-border-strong);
 }
-.artifact-rail:hover .artifact-rail-label,
-.artifact-rail:focus-within .artifact-rail-label {
+.artifact-rail[data-open] .artifact-rail-label,
+.artifact-rail:has(:focus-visible) .artifact-rail-label {
   opacity: 1;
 }
-.artifact-rail a:hover,
+@media (hover: hover) and (pointer: fine) {
+  .artifact-rail:hover {
+    transform: translate(0, -50%);
+    background-color: var(--a-surface);
+    border-color: var(--a-border-strong);
+  }
+  .artifact-rail:hover .artifact-rail-label {
+    opacity: 1;
+  }
+  .artifact-rail a:hover {
+    color: var(--a-fg-strong);
+  }
+  .artifact-rail a:hover .artifact-rail-line {
+    background: var(--a-fg-strong);
+  }
+}
 .artifact-rail a:focus-visible {
   color: var(--a-fg-strong);
   outline: none;
 }
-.artifact-rail a:hover .artifact-rail-line,
 .artifact-rail a:focus-visible .artifact-rail-line {
   background: var(--a-fg-strong);
 }
@@ -115,67 +127,41 @@ h3[id] {
   }
 }
 
-.artifact-sheet {
-  display: none;
-}
+/* Phones and tablets get the same rail, slimmer so its lines sit in the page margin. A tap on the
+   lines slides the panel in (src/chrome/scrollspy.ts sets data-open); a tap on a title jumps there and
+   closes it, as does a tap outside or Escape. Rows grow to finger height only while it's open. */
 @media (max-width: 64rem), (hover: none) {
   .artifact-rail {
-    display: none;
+    --rail-peek: 1.25rem;
+    padding: 0.5rem 0.25rem 0.5rem 0.4rem;
+    max-height: calc(100dvh - 6rem);
+    overscroll-behavior: contain;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
-  .artifact-sheet {
-    display: block;
-    position: fixed;
-    right: 0.75rem;
-    bottom: 0.75rem;
-    z-index: 40;
+  .artifact-rail a {
+    grid-template-columns: 0.75rem auto;
+    min-height: 0.9rem;
+    transition: min-height 200ms var(--rail-ease);
   }
-  .artifact-sheet summary {
-    list-style: none;
-    cursor: pointer;
-    width: 2.5rem;
-    height: 2.5rem;
-    display: grid;
-    place-items: center;
-    background: var(--a-surface);
-    color: var(--a-fg-strong);
-    border: 1px solid var(--a-border-strong);
-    font-size: 1.1rem;
+  .artifact-rail-line {
+    width: 0.75rem;
   }
-  .artifact-sheet summary::-webkit-details-marker {
-    display: none;
+  .artifact-rail [data-depth="1"] .artifact-rail-line {
+    width: 0.5rem;
   }
-  .artifact-sheet[open] summary {
-    border-color: var(--a-accent);
+  .artifact-rail [data-depth="2"] .artifact-rail-line {
+    width: 0.3rem;
   }
-  .artifact-sheet nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 3.75rem;
-    max-height: 60vh;
-    overflow-y: auto;
-    margin: 0 0.75rem;
-    padding: 0.5rem 0;
-    background: var(--a-bg);
-    border: 1px solid var(--a-border-strong);
+  .artifact-rail[data-open] {
+    --rail-peek: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
   }
-  .artifact-sheet a {
-    display: block;
-    padding: 0.45rem 1rem;
-    color: var(--a-fg);
-    overflow-wrap: anywhere;
+  .artifact-rail[data-open] a {
+    min-height: 2.5rem;
   }
-  .artifact-sheet [data-depth="1"] a {
-    padding-left: 2rem;
-  }
-  .artifact-sheet [data-depth="2"] a {
-    padding-left: 3rem;
-    color: var(--a-muted);
-  }
-  .artifact-sheet a[aria-current] {
-    color: var(--a-accent);
-  }
-  .artifact-sheet a[aria-current]::before {
-    content: "> ";
+  .artifact-rail-label {
+    max-width: min(18rem, calc(100vw - 4rem));
   }
 }
