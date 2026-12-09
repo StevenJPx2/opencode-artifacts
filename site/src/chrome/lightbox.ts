@@ -46,6 +46,7 @@ function makeZoom(svg: SVGSVGElement | null, base: () => number | undefined, cla
     if (svg) {
       if (width === undefined) svg.style.removeProperty("width")
       else svg.style.width = Math.round(width * zoom) + "px"
+      svg.toggleAttribute("data-sized", width !== undefined)
     }
     zoomLevel.textContent = zoom === 1 ? "fit" : Math.round(zoom * 100) + "%"
     zoomOut.disabled = step === 0
@@ -62,6 +63,22 @@ function makeZoom(svg: SVGSVGElement | null, base: () => number | undefined, cla
   return { bar, set, step: () => step, apply }
 }
 
+// The diagram's width on the page at fit: its own layout width, or wider when that would leave it
+// shorter than MIN_PAGE_HEIGHT (a long left-to-right chart on a phone); it then scrolls sideways.
+// Undefined leaves the layout width alone.
+const MIN_PAGE_HEIGHT = 160
+function pageWidth(view: HTMLElement, svg: SVGSVGElement, zoomed: boolean): number | undefined {
+  const box = svg.viewBox.baseVal
+  if (!box || box.width <= 0) return zoomed ? svg.getBoundingClientRect().width : undefined
+  const ratio = box.height / box.width
+  const style = getComputedStyle(view)
+  const room = view.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const max = parseFloat(svg.style.maxWidth) || box.width
+  const layout = Math.min(room, max)
+  if (layout * ratio >= MIN_PAGE_HEIGHT) return zoomed ? layout : undefined
+  return MIN_PAGE_HEIGHT / ratio
+}
+
 // Wraps the diagram in a scrolling view and gives it two sets of zoom controls: one in its corner
 // on the page, one in the expanded view's toolbar. Each keeps its own level.
 function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
@@ -73,20 +90,17 @@ function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
     view.appendChild(svg)
   }
   addDrag(view)
-  let pageWidth: number | undefined
-  const page = makeZoom(
-    svg,
-    () => {
-      if (page.step() === FIT) return undefined
-      if (pageWidth === undefined && svg) pageWidth = svg.getBoundingClientRect().width
-      return pageWidth
-    },
-    "artifact-zoom-inline",
-  )
+  const page = makeZoom(svg, () => (svg ? pageWidth(view, svg, page.step() !== FIT) : undefined), "artifact-zoom-inline")
+  addEventListener("resize", () => page.apply(), { passive: true })
+  page.apply()
   page.bar.addEventListener("zoom", (event) => figure.classList.toggle("is-zoomed", (event as CustomEvent<number>).detail !== 1))
   const expand = zoomButton("Expand view", "⤢")
   expand.addEventListener("click", () => figure.querySelector<HTMLElement>(".artifact-zoom-open")?.click())
   page.bar.appendChild(expand)
+  page.bar.addEventListener("pointerdown", () => page.bar.setAttribute("data-active", ""))
+  document.addEventListener("pointerdown", (event) => {
+    if (!page.bar.contains(event.target as Node)) page.bar.removeAttribute("data-active")
+  })
   figure.appendChild(page.bar)
 
   const expanded = makeZoom(svg, () => (svg ? fitWidth(view, svg) : undefined), "artifact-zoom-tools")

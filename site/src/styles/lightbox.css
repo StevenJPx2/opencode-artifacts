@@ -157,37 +157,35 @@ html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-view > svg {
   margin: 0 auto;
 }
 
-/* On the page: zoom buttons and an expand button in the diagram's corner, shown on hover (always
+/* On the page: zoom buttons and an expand button in the diagram's bottom-right corner, where they
+   hide the least of it, shown on hover (always
    on touch). Zoomed in, the diagram scrolls inside its box and a click no longer expands it. */
 .artifact-zoom-inline {
   display: none;
 }
 html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  bottom: 0;
+  right: 0;
   z-index: 2;
   display: flex;
   gap: 0.5ch;
-  opacity: 0;
+  opacity: 0.4;
   transition: opacity 150ms ease;
 }
-html[data-zoom-script] .artifact-zoom:not(.is-open):is(:hover, :focus-within, .is-zoomed) > .artifact-zoom-inline {
+/* Faded until used: pressing a control brings the row to full strength, and touching the diagram
+   or anything else on the page fades it again (src/chrome/lightbox.ts sets data-active). */
+html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline:is([data-active], :focus-within) {
   opacity: 1;
 }
-/* Phones and touch screens: no page zoom, just the expand button, in the bottom-right corner
-   where it hides the least of the diagram. */
-@media (hover: none), (max-width: 40rem) {
-  html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
-    top: auto;
-    bottom: 0.5rem;
+@media (hover: hover) and (pointer: fine) {
+  html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline:hover {
     opacity: 1;
   }
-  .artifact-zoom-inline > :not(:last-child) {
-    display: none;
-  }
 }
+/* The controls sit in their own strip under the diagram, so they never cover it. */
 html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view {
+  padding-bottom: 2.75rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -195,7 +193,7 @@ html[data-zoom-script] .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-v
   cursor: grab;
 }
 /* !important beats Ondine's inline max-width, as in the expanded view. */
-html[data-zoom-script] .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-view > svg {
+html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view > svg[data-sized] {
   max-width: none !important;
 }
 .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-open {
