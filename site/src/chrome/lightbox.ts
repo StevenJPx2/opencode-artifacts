@@ -91,9 +91,9 @@ function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
   }
   addDrag(view)
   const page = makeZoom(svg, () => (svg ? pageWidth(view, svg, page.step() !== FIT) : undefined), "artifact-zoom-inline")
-  addEventListener("resize", () => page.apply(), { passive: true })
-  page.apply()
-  page.bar.addEventListener("zoom", (event) => figure.classList.toggle("is-zoomed", (event as CustomEvent<number>).detail !== 1))
+  // Whenever the diagram is wider than its box (zoomed, or widened to its minimum height), it
+  // scrolls and drags; a click then no longer expands it.
+  page.bar.addEventListener("zoom", () => figure.classList.toggle("is-zoomed", svg?.hasAttribute("data-sized") ?? false))
   const expand = zoomButton("Expand view", "⤢")
   expand.addEventListener("click", () => figure.querySelector<HTMLElement>(".artifact-zoom-open")?.click())
   page.bar.appendChild(expand)
@@ -108,6 +108,8 @@ function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
   if (closeLink) expanded.bar.appendChild(closeLink)
   figure.insertBefore(expanded.bar, figure.firstChild)
   addKeys(figure, expanded)
+  addEventListener("resize", () => page.apply(), { passive: true })
+  page.apply()
   return { page, expanded }
 }
 
