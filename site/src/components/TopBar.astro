@@ -20,9 +20,9 @@ const MODES: Mode[] = ["auto", "dark", "light"]
   <span class="artifact-bar-title">{title}</span>
   {dates && (
     <span class="artifact-dates">
-      <span class="artifact-stamp" data-kind="published">published <time datetime={new Date(dates.published).toISOString()}>{utc(dates.published)}</time></span>
+      <span class="artifact-stamp" data-kind="published"><span class="artifact-stamp-word" data-short="pub">published</span> <time datetime={new Date(dates.published).toISOString()}>{utc(dates.published)}</time></span>
       {edited && (
-        <span class="artifact-stamp" data-kind="updated">updated <time datetime={new Date(dates.updated).toISOString()}>{utc(dates.updated)}</time></span>
+        <span class="artifact-stamp" data-kind="updated"><span class="artifact-stamp-word" data-short="upd">updated</span> <time datetime={new Date(dates.updated).toISOString()}>{utc(dates.updated)}</time></span>
       )}
     </span>
   )}

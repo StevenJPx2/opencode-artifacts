@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import { inject } from "vite-plus/test"
 import type { ArtifactSource } from "../../protocol.ts"
-import { relativeTime } from "./chrome/relative-time.ts"
+import { relativeTime, shortTime } from "./chrome/relative-time.ts"
 import { publish } from "../test/worker.ts"
 import { TEST_TOKEN } from "../test/worker-setup.ts"
 
@@ -9,7 +9,7 @@ const DAY = 86_400_000
 
 function dates(html: string): Record<string, string> {
   const found: Record<string, string> = {}
-  for (const match of html.matchAll(/data-kind="(\w+)">\w+ <time datetime="([^"]+)"/g)) found[match[1] ?? ""] = match[2] ?? ""
+  for (const match of html.matchAll(/data-kind="(\w+)">.*?<time datetime="([^"]+)"/g)) found[match[1] ?? ""] = match[2] ?? ""
   return found
 }
 
@@ -43,6 +43,12 @@ describe("artifact dates", () => {
     const now = Date.UTC(2026, 11, 7, 12)
     expect(relativeTime(now - 10_000, now)).toBe("just now")
     expect(relativeTime(now - 3 * 3_600_000, now)).toBe("3 hours ago")
+    expect([10_000, 3 * 3_600_000, 2 * 86_400_000, 40 * 86_400_000].map((ago) => shortTime(now - ago, now))).toEqual([
+      "now",
+      "3h",
+      "2d",
+      "1mo",
+    ])
     expect(relativeTime(now - DAY, now)).toBe("yesterday")
     expect(relativeTime(now - 14 * DAY, now)).toBe("2 weeks ago")
   })

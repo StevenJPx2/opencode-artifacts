@@ -39,9 +39,20 @@
 .artifact-stamp time {
   color: var(--a-fg);
 }
+/* Phones: "upd 2d" instead of "updated 2 days ago". The short forms come from data-short, set by
+   src/chrome/dates.ts; without it the full time stays. */
 @media (max-width: 40rem) {
   .artifact-stamp[data-kind="published"]:not(:only-child) {
     display: none;
+  }
+  .artifact-stamp-word,
+  .artifact-stamp time[data-short] {
+    font-size: 0;
+  }
+  .artifact-stamp-word::after,
+  .artifact-stamp time[data-short]::after {
+    content: attr(data-short);
+    font-size: 0.85rem;
   }
 }
 @media (max-width: 22rem) {
@@ -171,7 +182,8 @@
   .artifact-theme-button {
     padding: 0 0.75rem 0 1ch;
   }
-  .artifact-theme-label {
+  .artifact-theme-label,
+  .artifact-theme-mode {
     display: none;
   }
 }
