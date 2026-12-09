@@ -68,3 +68,91 @@ html:not([data-zoom-script]) .artifact-zoom:target > svg,
     max-height: none;
   }
 }
+
+/* With the page script, the expanded view is a panel over the dimmed page, no wider than 72rem.
+   The toolbar stays put while the diagram scrolls under it. */
+.artifact-zoom-tools {
+  display: none;
+}
+html[data-zoom-script] .artifact-zoom.is-open {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: min(72rem, calc(100vw - 2rem));
+  max-height: min(48rem, calc(100dvh - 2rem));
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+  box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--a-bg) 80%, transparent);
+}
+html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  cursor: grab;
+}
+.artifact-zoom-view.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+html[data-zoom-script] .artifact-zoom.is-open:focus {
+  outline: none;
+}
+html[data-zoom-script] .artifact-zoom.is-open > .artifact-zoom-tools {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5ch;
+  padding: 0.5rem 1rem;
+  background: var(--a-surface);
+  border-bottom: 1px solid var(--a-border);
+  cursor: default;
+}
+.artifact-zoom-button {
+  min-width: 2.25rem;
+  height: 2rem;
+  padding: 0 0.75ch;
+  font: inherit;
+  color: var(--a-fg);
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.artifact-zoom-button:disabled {
+  color: var(--a-muted);
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .artifact-zoom-button:hover:not(:disabled) {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+    color: var(--a-hover-fg);
+  }
+}
+html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-close {
+  position: static;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  box-sizing: border-box;
+}
+html[data-zoom-script] .artifact-zoom.is-open > figcaption {
+  position: static;
+  padding: 0.5rem 1rem 0;
+}
+html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-view > svg {
+  display: block;
+  max-width: none !important;
+  min-width: 0;
+  max-height: none;
+  height: auto;
+  margin: 0 auto;
+}

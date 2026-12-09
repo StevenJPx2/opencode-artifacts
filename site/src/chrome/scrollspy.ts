@@ -1,51 +1,70 @@
-const rail = document.querySelector<HTMLElement>(".artifact-rail")
-const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".artifact-rail a"))
+const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".artifact-rail a, .artifact-strip-list a"))
+const strip = document.querySelector<HTMLElement>(".artifact-strip")
+const button = strip?.querySelector<HTMLButtonElement>(".artifact-strip-button")
+const list = strip?.querySelector<HTMLElement>(".artifact-strip-list")
+const stripLinks = Array.from(list?.querySelectorAll<HTMLAnchorElement>("a") ?? [])
 const targets = [...new Set(links.map((link) => decodeURIComponent(link.hash.slice(1))))]
   .map((id) => document.getElementById(id))
   .filter((element): element is HTMLElement => element !== null)
 
-function mark(id: string): void {
-  for (const link of links) {
-    if (decodeURIComponent(link.hash.slice(1)) === id) link.setAttribute("aria-current", "location")
-    else link.removeAttribute("aria-current")
-  }
+const idOf = (link: HTMLAnchorElement): string => decodeURIComponent(link.hash.slice(1))
+const depthOf = (link: HTMLAnchorElement): number => Number(link.parentElement?.dataset.depth ?? 0)
+
+// The strip names the current section and the nearest shallower heading above it.
+function label(id: string): void {
+  if (!strip) return
+  const index = stripLinks.findIndex((link) => idOf(link) === id)
+  const link = stripLinks[index]
+  if (!link) return
+  const parent = stripLinks
+    .slice(0, index)
+    .reverse()
+    .find((other) => depthOf(other) < depthOf(link))
+  strip.querySelector(".artifact-strip-current")!.textContent = link.textContent
+  strip.querySelector(".artifact-strip-parent")!.textContent = parent?.textContent ?? ""
+  strip.querySelector(".artifact-strip-count")!.textContent = `${index + 1}/${stripLinks.length}`
 }
 
-// The current section is the last heading that has scrolled past the top bar.
+function mark(id: string): void {
+  for (const link of links) {
+    if (idOf(link) === id) link.setAttribute("aria-current", "location")
+    else link.removeAttribute("aria-current")
+  }
+  label(id)
+}
+
+// The current section is the last heading that has scrolled past the bars.
 function update(): void {
+  const line = strip !== null && getComputedStyle(strip).display !== "none" ? strip.getBoundingClientRect().bottom + 16 : 80
   let current = targets[0]
   for (const target of targets) {
-    if (target.getBoundingClientRect().top <= 80) current = target
+    if (target.getBoundingClientRect().top <= line) current = target
     else break
   }
-  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = targets.at(-1)
+  const end = document.documentElement.scrollHeight - window.innerHeight
+  if (window.scrollY >= end - 2) current = targets.at(-1)
   if (current) mark(current.id)
+  strip?.style.setProperty("--progress", String(end > 0 ? Math.min(1, window.scrollY / end) : 1))
 }
 
 if (targets.length > 0) {
-  const observer = new IntersectionObserver(update, { rootMargin: "-80px 0px 0px 0px", threshold: [0, 1] })
-  for (const target of targets) observer.observe(target)
   addEventListener("scroll", update, { passive: true })
+  addEventListener("resize", update, { passive: true })
   update()
 }
 
-// Without a mouse the rail opens on a tap: the first tap opens it, a tap on a title then jumps.
-const touch = matchMedia("(max-width: 64rem), (hover: none)")
-function close(): void {
-  rail?.removeAttribute("data-open")
+function setOpen(open: boolean): void {
+  if (!button || !list) return
+  button.setAttribute("aria-expanded", String(open))
+  list.hidden = !open
+  if (open) list.querySelector<HTMLElement>("[aria-current]")?.scrollIntoView({ block: "center" })
 }
-rail?.addEventListener("click", (event) => {
-  if (!touch.matches) return
-  if (rail.hasAttribute("data-open")) {
-    if ((event.target as Element).closest("a")) close()
-    return
-  }
-  event.preventDefault()
-  rail.setAttribute("data-open", "")
-})
+
+button?.addEventListener("click", () => setOpen(list?.hidden === true))
+for (const link of stripLinks) link.addEventListener("click", () => setOpen(false))
 document.addEventListener("click", (event) => {
-  if (rail && !rail.contains(event.target as Node)) close()
+  if (strip && !strip.contains(event.target as Node)) setOpen(false)
 })
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") close()
+  if (event.key === "Escape") setOpen(false)
 })

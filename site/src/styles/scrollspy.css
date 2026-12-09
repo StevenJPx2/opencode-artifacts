@@ -1,3 +1,6 @@
+:root {
+  --a-bar-height: calc(2.5rem + 1px);
+}
 h1[id],
 h2[id],
 h3[id] {
@@ -85,13 +88,11 @@ h3[id] {
 .artifact-rail a[aria-current] .artifact-rail-line {
   background: var(--a-accent);
 }
-.artifact-rail[data-open],
 .artifact-rail:has(:focus-visible) {
   transform: translate(0, -50%);
   background-color: var(--a-surface);
   border-color: var(--a-border-strong);
 }
-.artifact-rail[data-open] .artifact-rail-label,
 .artifact-rail:has(:focus-visible) .artifact-rail-label {
   opacity: 1;
 }
@@ -127,41 +128,136 @@ h3[id] {
   }
 }
 
-/* Phones and tablets get the same rail, slimmer so its lines sit in the page margin. A tap on the
-   lines slides the panel in (src/chrome/scrollspy.ts sets data-open); a tap on a title jumps there and
-   closes it, as does a tap outside or Escape. Rows grow to finger height only while it's open. */
+/* Phones and tablets: a strip fixed under the top bar names the current section ("Parent › Section")
+   with a count and a progress line along its bottom. A tap opens the full list over the page, so
+   nothing behind it moves. */
+.artifact-strip {
+  display: none;
+}
 @media (max-width: 64rem), (hover: none) {
   .artifact-rail {
-    --rail-peek: 1.25rem;
-    padding: 0.5rem 0.25rem 0.5rem 0.4rem;
-    max-height: calc(100dvh - 6rem);
-    overscroll-behavior: contain;
+    display: none;
+  }
+  :is(h1, h2, h3, h4, h5, h6)[id] {
+    scroll-margin-top: calc(var(--a-bar-height) + var(--a-control-height) + 0.75rem);
+  }
+  body:has(.artifact-strip) > main {
+    padding-top: calc(var(--a-control-height) + 1rem);
+  }
+  .artifact-strip {
+    display: block;
+    position: fixed;
+    top: var(--a-bar-height);
+    left: 0;
+    right: 0;
+    z-index: 45;
+    font-size: 0.85rem;
+  }
+  .artifact-strip-button {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 1ch;
+    width: 100%;
+    min-height: var(--a-control-height);
+    padding: 0 1.25rem;
+    font: inherit;
+    text-align: left;
+    color: var(--a-fg);
+    background: var(--a-bg);
+    border: 0;
+    border-bottom: 1px solid var(--a-border);
+    cursor: pointer;
     touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .artifact-rail a {
-    grid-template-columns: 0.75rem auto;
-    min-height: 0.9rem;
-    transition: min-height 200ms var(--rail-ease);
+  .artifact-strip-button:active {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
   }
-  .artifact-rail-line {
-    width: 0.75rem;
+  .artifact-strip-path {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .artifact-rail [data-depth="1"] .artifact-rail-line {
-    width: 0.5rem;
+  .artifact-strip-path::before {
+    content: "§ ";
+    color: var(--a-accent);
   }
-  .artifact-rail [data-depth="2"] .artifact-rail-line {
-    width: 0.3rem;
+  .artifact-strip-parent {
+    color: var(--a-muted);
   }
-  .artifact-rail[data-open] {
-    --rail-peek: 100%;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.9rem;
+  .artifact-strip-parent:not(:empty)::after {
+    content: " › ";
   }
-  .artifact-rail[data-open] a {
-    min-height: 2.5rem;
+  .artifact-strip-current {
+    color: var(--a-fg-strong);
   }
-  .artifact-rail-label {
-    max-width: min(18rem, calc(100vw - 4rem));
+  .artifact-strip-count,
+  .artifact-strip-caret {
+    flex-shrink: 0;
+    color: var(--a-muted);
+  }
+  .artifact-strip-caret {
+    transition: transform 150ms ease-out;
+  }
+  .artifact-strip-button[aria-expanded="true"] .artifact-strip-caret {
+    transform: rotate(180deg);
+  }
+  .artifact-strip-progress {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    height: 1px;
+    width: 100%;
+    background: var(--a-accent);
+    transform-origin: left;
+    transform: scaleX(var(--progress, 0));
+  }
+  .artifact-strip-list {
+    max-height: calc(100dvh - var(--a-bar-height) - var(--a-control-height) - 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem 0;
+    background: var(--a-surface);
+    border-bottom: 1px solid var(--a-border-strong);
+  }
+  .artifact-strip-list[hidden] {
+    display: none;
+  }
+  .artifact-strip-list a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    color: var(--a-fg);
+    overflow-wrap: anywhere;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .artifact-strip-list a:active {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+  }
+  .artifact-strip-list [data-depth="1"] a {
+    margin-left: calc(1.25rem + 0.5ch);
+    padding-left: 1.5ch;
+    border-left: 1px solid var(--a-border);
+  }
+  .artifact-strip-list [data-depth="2"] a {
+    margin-left: calc(1.25rem + 0.5ch);
+    padding-left: 3.5ch;
+    border-left: 1px solid var(--a-border);
+    background: linear-gradient(var(--a-border), var(--a-border)) 1.5ch 0 / 1px 100% no-repeat;
+    color: var(--a-muted);
+  }
+  .artifact-strip-list a[aria-current] {
+    color: var(--a-accent);
+  }
+  .artifact-strip-list a[aria-current]::before {
+    content: "> ";
+    white-space: pre;
   }
 }
