@@ -244,7 +244,7 @@ h3[id] {
   .artifact-strip-list a {
     display: flex;
     min-height: 2.25rem;
-    padding: 0 1.25rem 0 calc(1.25rem - 1.5ch);
+    padding: 0 1.25rem;
     color: var(--a-muted);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
@@ -252,36 +252,57 @@ h3[id] {
   .artifact-strip-list a:active {
     background-image: linear-gradient(var(--a-hover), var(--a-hover));
   }
-  /* Each level's guide runs 1ch to the left of its parent's title, from the top of that title's
-     letters down through the subheadings. */
+  /* Guides hang under each parent's title and run down through its subheadings, with a gap below
+     the title and after the last subheading. Layer 0 is the stub under a parent, 1 and 2 the
+     guides at each level; the current section lights the guide beside it. */
   .artifact-strip-list {
-    --guide: linear-gradient(var(--a-border), var(--a-border));
-    --stub: 1px calc(50% + 0.5em);
+    --gap: 0.45rem;
   }
   .artifact-strip-label {
+    --c0: var(--a-border);
+    --c1: var(--a-border);
+    --c2: var(--a-border);
+    --w0: 0;
+    --w1: 0;
+    --w2: 0;
+    --h1: 100%;
+    --h2: 100%;
     align-self: stretch;
     display: flex;
     align-items: center;
-    padding-left: 1.5ch;
     overflow-wrap: anywhere;
+    background:
+      linear-gradient(var(--c0), var(--c0)) var(--x0, 0.5ch) 100% / var(--w0) calc(50% - 0.6em - var(--gap)) no-repeat,
+      linear-gradient(var(--c1), var(--c1)) 0.5ch 0 / var(--w1) var(--h1) no-repeat,
+      linear-gradient(var(--c2), var(--c2)) 2.5ch 0 / var(--w2) var(--h2) no-repeat;
   }
   .artifact-strip-list [data-depth="1"] .artifact-strip-label {
-    padding-left: 3.5ch;
-    background: var(--guide) 0.5ch 0 / 1px 100% no-repeat;
+    --w1: 1px;
+    padding-left: 2ch;
   }
   .artifact-strip-list [data-depth="2"] .artifact-strip-label {
-    padding-left: 5.5ch;
-    background:
-      var(--guide) 0.5ch 0 / 1px 100% no-repeat,
-      var(--guide) 2.5ch 0 / 1px 100% no-repeat;
+    --w1: 1px;
+    --w2: 1px;
+    padding-left: 4ch;
   }
   .artifact-strip-list [data-depth="0"]:has(+ [data-depth="1"]) .artifact-strip-label {
-    background: var(--guide) 0.5ch 100% / var(--stub) no-repeat;
+    --w0: 1px;
   }
   .artifact-strip-list [data-depth="1"]:has(+ [data-depth="2"]) .artifact-strip-label {
-    background:
-      var(--guide) 0.5ch 0 / 1px 100% no-repeat,
-      var(--guide) 2.5ch 100% / var(--stub) no-repeat;
+    --w0: 1px;
+    --x0: 2.5ch;
+  }
+  .artifact-strip-list :is([data-depth="1"], [data-depth="2"]):is(:last-child, :has(+ [data-depth="0"])) .artifact-strip-label {
+    --h1: calc(100% - var(--gap));
+  }
+  .artifact-strip-list [data-depth="2"]:is(:last-child, :has(+ :not([data-depth="2"]))) .artifact-strip-label {
+    --h2: calc(100% - var(--gap));
+  }
+  .artifact-strip-list [data-depth="1"] a[aria-current] .artifact-strip-label {
+    --c1: var(--a-accent);
+  }
+  .artifact-strip-list [data-depth="2"] a[aria-current] .artifact-strip-label {
+    --c2: var(--a-accent);
   }
   .artifact-strip-list a[aria-current] {
     color: var(--a-accent);
