@@ -130,12 +130,20 @@ textarea {
   font: inherit;
   color: inherit;
 }
+/* Lists indent by a few characters rather than the browser's 40px; numbered lists keep room for
+   two-digit numbers. */
+.artifact ul {
+  padding-left: 2.5ch;
+}
+.artifact ol {
+  padding-left: 3.5ch;
+}
 /* Task lists: no bullets, a square box in the palette instead of the browser's checkbox. */
-.contains-task-list {
+.artifact .contains-task-list {
   list-style: none;
   padding-left: 0;
 }
-.contains-task-list .contains-task-list {
+.artifact .contains-task-list .contains-task-list {
   padding-left: 2.75ch;
 }
 .task-list-item {
