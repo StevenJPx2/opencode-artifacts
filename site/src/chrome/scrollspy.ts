@@ -64,13 +64,14 @@ function setOpen(open: boolean): void {
   if (!button || !list) return
   button.setAttribute("aria-expanded", String(open))
   list.hidden = !open
+  document.documentElement.style.overflow = open ? "hidden" : ""
   if (open) list.querySelector<HTMLElement>("[aria-current]")?.scrollIntoView({ block: "center" })
 }
 
 button?.addEventListener("click", () => setOpen(list?.hidden === true))
 for (const link of stripLinks) link.addEventListener("click", () => setOpen(false))
 document.addEventListener("click", (event) => {
-  if (strip && !strip.contains(event.target as Node)) setOpen(false)
+  if (strip && (event.target === strip || !strip.contains(event.target as Node))) setOpen(false)
 })
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") setOpen(false)

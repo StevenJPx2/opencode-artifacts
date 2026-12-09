@@ -26,7 +26,7 @@ const top = Math.min(...items.map((heading) => heading.depth))
     <nav class="artifact-strip-list" id="artifact-strip-list" aria-label="Contents" hidden>
       <ol>
         {items.map((heading) => (
-          <li data-depth={heading.depth - top}><a href={"#" + heading.slug}><span class="artifact-rail-line" aria-hidden="true"></span><span class="artifact-strip-label">{heading.text}</span></a></li>
+          <li data-depth={heading.depth - top}><a href={"#" + heading.slug}><span class="artifact-strip-label">{heading.text}</span></a></li>
         ))}
       </ol>
     </nav>

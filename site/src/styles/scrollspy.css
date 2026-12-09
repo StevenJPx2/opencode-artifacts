@@ -225,19 +225,24 @@ h3[id] {
     padding: 0.5rem 0;
     background: var(--a-surface);
     border-bottom: 1px solid var(--a-border-strong);
-    /* Dims the page below while the list is open; the top bar sits above it. */
-    box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--a-bg) 70%, transparent);
   }
   .artifact-strip-list[hidden] {
     display: none;
   }
-  /* Open, the list reads like the desktop rail: a line per heading, shorter for subheadings,
-     titles indented with guides, the current one in the accent color. */
+  /* Open, the list reads like the desktop rail without its lines: titles indented with guides,
+     the current one in the accent color. */
+  /* While the list is open, a backdrop dims the page and takes its touches, so the page can't
+     scroll underneath; a tap on it closes the list. The top bar stays above it. */
+  .artifact-strip:has(.artifact-strip-button[aria-expanded="true"])::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in oklab, var(--a-bg) 70%, transparent);
+    touch-action: none;
+  }
   .artifact-strip-list a {
-    display: grid;
-    grid-template-columns: 1.25rem 1fr;
-    align-items: center;
-    gap: 1ch;
+    display: flex;
     min-height: 2.25rem;
     padding: 0 1.25rem;
     color: var(--a-muted);
@@ -246,12 +251,6 @@ h3[id] {
   }
   .artifact-strip-list a:active {
     background-image: linear-gradient(var(--a-hover), var(--a-hover));
-  }
-  .artifact-strip-list [data-depth="1"] .artifact-rail-line {
-    width: 0.85rem;
-  }
-  .artifact-strip-list [data-depth="2"] .artifact-rail-line {
-    width: 0.5rem;
   }
   .artifact-strip-label {
     align-self: stretch;
@@ -274,8 +273,5 @@ h3[id] {
   }
   .artifact-strip-list a[aria-current] {
     color: var(--a-accent);
-  }
-  .artifact-strip-list a[aria-current] .artifact-rail-line {
-    background: var(--a-accent);
   }
 }
