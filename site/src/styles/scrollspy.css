@@ -271,6 +271,21 @@ h3[id] {
       var(--guide) 0.5ch 0 / 1px 100% no-repeat,
       var(--guide) 2.5ch 0 / 1px 100% no-repeat;
   }
+  /* A parent's guide starts just under its own title, so the line hangs from the heading it belongs
+     to and runs on through its subheadings. */
+  .artifact-strip-list li:has(+ [data-depth="1"]) .artifact-strip-label,
+  .artifact-strip-list li:has(+ [data-depth="2"]) .artifact-strip-label {
+    --guide: linear-gradient(var(--a-border), var(--a-border));
+    --stub: 1px calc(50% - 0.6em);
+  }
+  .artifact-strip-list [data-depth="0"]:has(+ [data-depth="1"]) .artifact-strip-label {
+    background: var(--guide) 0.5ch 100% / var(--stub) no-repeat;
+  }
+  .artifact-strip-list [data-depth="1"]:has(+ [data-depth="2"]) .artifact-strip-label {
+    background:
+      var(--guide) 0.5ch 0 / 1px 100% no-repeat,
+      var(--guide) 2.5ch 100% / var(--stub) no-repeat;
+  }
   .artifact-strip-list a[aria-current] {
     color: var(--a-accent);
   }
