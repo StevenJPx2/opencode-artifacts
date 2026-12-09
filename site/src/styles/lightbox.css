@@ -69,7 +69,7 @@ html:not([data-zoom-script]) .artifact-zoom:target > svg,
   }
 }
 
-/* With the page script, the expanded view is a panel over the dimmed page, no wider than 72rem.
+/* With the page script, the expanded view is a panel over the dimmed page, no wider than 96rem.
    The toolbar stays put while the diagram scrolls under it. */
 .artifact-zoom-tools {
   display: none;
@@ -80,8 +80,8 @@ html[data-zoom-script] .artifact-zoom.is-open {
   left: 50%;
   transform: translate(-50%, -50%);
   box-sizing: border-box;
-  width: min(72rem, calc(100vw - 2rem));
-  max-height: min(48rem, calc(100dvh - 2rem));
+  width: min(96rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
   display: flex;
   flex-direction: column;
   padding: 0;

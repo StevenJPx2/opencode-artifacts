@@ -4,7 +4,7 @@
 // and a mouse can drag it.
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3, 4] as const
 
-// Width in px at which the diagram fits the panel's largest view, never above its own size.
+// Width in px at which the diagram fills the panel's largest view, up to twice its own size.
 function fitWidth(view: HTMLElement, svg: SVGSVGElement): number {
   const box = svg.viewBox.baseVal
   const natural = box && box.width > 0 ? box.width : view.clientWidth
@@ -15,7 +15,7 @@ function fitWidth(view: HTMLElement, svg: SVGSVGElement): number {
   const maxPanel = panel ? parseFloat(getComputedStyle(panel).maxHeight) : innerHeight
   const width = view.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
   const height = maxPanel - toolbar - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 2
-  return Math.max(1, Math.min(natural, width, height / ratio))
+  return Math.max(1, Math.min(natural * 2, width, height / ratio))
 }
 
 function zoomButton(label: string, text: string): HTMLButtonElement {
@@ -107,6 +107,8 @@ if (figures.length > 0) {
   const show = (figure: HTMLElement | undefined): void => {
     open?.classList.remove("is-open")
     open?.style.removeProperty("height")
+    // Zoom belongs to the expanded view; the diagram goes back to its page size.
+    open?.querySelector<SVGSVGElement>(".artifact-zoom-view > svg")?.style.removeProperty("width")
     open = figure
     figure?.classList.add("is-open")
     root.style.overflow = figure ? "hidden" : ""
