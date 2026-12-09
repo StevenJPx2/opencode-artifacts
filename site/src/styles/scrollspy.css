@@ -89,11 +89,13 @@ h3[id] {
 .artifact-rail a[aria-current] .artifact-rail-line {
   background: var(--a-accent);
 }
+.artifact-rail[data-hint],
 .artifact-rail:has(:focus-visible) {
   transform: translate(0, -50%);
   background-color: var(--a-surface);
   border-color: var(--a-border-strong);
 }
+.artifact-rail[data-hint] .artifact-rail-label,
 .artifact-rail:has(:focus-visible) .artifact-rail-label {
   opacity: 1;
 }
@@ -119,6 +121,10 @@ h3[id] {
 }
 .artifact-rail a:focus-visible .artifact-rail-line {
   background: var(--a-fg-strong);
+}
+/* The first-visit hint (src/chrome/scrollspy.ts) slides out a touch slower than it goes back. */
+.artifact-rail[data-hint] {
+  transition-duration: 250ms;
 }
 /* Reduced motion: the panel appears in place and only the titles fade. */
 @media (prefers-reduced-motion: reduce) {

@@ -94,3 +94,28 @@ document.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") setOpen(false)
 })
+
+// On a first visit with a mouse, the rail slides out once to show it holds the contents, then
+// goes back. Scrolling or clicking puts it away early; hovering it keeps it open as usual.
+const HINT_KEY = "artifact-rail-hinted"
+const HINT_DELAY_MS = 400
+const HINT_HOLD_MS = 850
+const rail = document.querySelector<HTMLElement>(".artifact-rail")
+function hintRail(element: HTMLElement): void {
+  try {
+    if (localStorage.getItem(HINT_KEY)) return
+    localStorage.setItem(HINT_KEY, "1")
+  } catch {
+    return
+  }
+  const stop = (): void => {
+    element.removeAttribute("data-hint")
+  }
+  setTimeout(() => {
+    element.setAttribute("data-hint", "")
+    setTimeout(stop, HINT_HOLD_MS)
+    addEventListener("scroll", stop, { once: true, passive: true })
+    addEventListener("pointerdown", stop, { once: true })
+  }, HINT_DELAY_MS)
+}
+if (rail && getComputedStyle(rail).display !== "none" && matchMedia("(hover: hover) and (pointer: fine)").matches) hintRail(rail)
