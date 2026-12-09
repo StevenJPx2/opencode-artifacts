@@ -219,12 +219,14 @@ h3[id] {
     transform: scaleX(var(--progress, 0));
   }
   .artifact-strip-list {
-    max-height: calc(100dvh - var(--a-bar-height) - var(--a-control-height) - 1.5rem);
+    max-height: min(60dvh, calc(100dvh - var(--a-bar-height) - var(--a-control-height) - 3rem));
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0.25rem 0;
+    padding: 0.5rem 0;
     background: var(--a-surface);
     border-bottom: 1px solid var(--a-border-strong);
+    /* Dims the page below while the list is open; the top bar sits above it. */
+    box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--a-bg) 70%, transparent);
   }
   .artifact-strip-list[hidden] {
     display: none;
@@ -236,7 +238,7 @@ h3[id] {
     grid-template-columns: 1.25rem 1fr;
     align-items: center;
     gap: 1ch;
-    min-height: 2.75rem;
+    min-height: 2.25rem;
     padding: 0 1.25rem;
     color: var(--a-muted);
     text-decoration: none;

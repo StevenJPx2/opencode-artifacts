@@ -49,7 +49,9 @@ function update(): void {
 // The strip sits flush under the top bar, whatever height the bar has on this screen.
 const bar = document.querySelector<HTMLElement>(".artifact-bar")
 if (bar && strip) {
-  new ResizeObserver(() => document.documentElement.style.setProperty("--a-bar-height", bar.offsetHeight + "px")).observe(bar)
+  new ResizeObserver(() => document.documentElement.style.setProperty("--a-bar-height", bar.getBoundingClientRect().height + "px")).observe(
+    bar,
+  )
 }
 
 if (targets.length > 0) {
