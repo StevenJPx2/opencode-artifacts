@@ -329,3 +329,9 @@ test("headings link to themselves", async () => {
     '<h2 id="getting-started">Getting started<a class="artifact-heading-anchor" href="#getting-started" aria-label="Link to this section">#</a></h2>',
   )
 })
+
+test("headings inside disclosures get no link", async () => {
+  const html = await renderMarkdown("<details><summary>More</summary>\n\n## Hidden\n\nText.\n\n</details>\n\n## Shown")
+  expect(html).toMatch(/<h2 id="hidden">Hidden<\/h2>/)
+  expect(html).toContain('href="#shown"')
+})

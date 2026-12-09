@@ -14,10 +14,18 @@ function wrapTables(html: string): string {
 // Each heading links to itself: the whole heading is the link's hit area, and a dimmed # beside it
 // shows on hover.
 function linkHeadings(html: string): string {
+  let depth = 0
   return html.replace(
-    /<h([1-6]) id="([^"]+)">([\s\S]*?)<\/h\1>/g,
-    (_, level: string, id: string, content: string) =>
-      `<h${level} id="${id}">${content}<a class="artifact-heading-anchor" href="#${id}" aria-label="Link to this section">#</a></h${level}>`,
+    /<details[\s>]|<\/details>|<h([1-6]) id="([^"]+)">([\s\S]*?)<\/h\1>/g,
+    (match: string, level: string | undefined, id: string, content: string) => {
+      if (level === undefined) {
+        depth = Math.max(0, depth + (match.startsWith("</") ? -1 : 1))
+        return match
+      }
+      // Headings inside a disclosure stay plain: they're hidden while it's closed.
+      if (depth > 0) return match
+      return `<h${level} id="${id}">${content}<a class="artifact-heading-anchor" href="#${id}" aria-label="Link to this section">#</a></h${level}>`
+    },
   )
 }
 
