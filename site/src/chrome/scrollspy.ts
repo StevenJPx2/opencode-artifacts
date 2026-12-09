@@ -43,7 +43,22 @@ function update(): void {
   const end = document.documentElement.scrollHeight - window.innerHeight
   if (window.scrollY >= end - 2) current = targets.at(-1)
   if (current) mark(current.id)
-  strip?.style.setProperty("--progress", String(end > 0 ? Math.min(1, window.scrollY / end) : 1))
+  fillSegments(line, end)
+}
+
+// One segment per section under the strip (subsections fold into theirs): read sections fill,
+// the current one fills as it scrolls by.
+const segments = Array.from(strip?.querySelectorAll<HTMLElement>(".artifact-strip-progress i") ?? [])
+const starts = segments.map((segment) => document.getElementById(segment.dataset.at ?? ""))
+function fillSegments(line: number, end: number): void {
+  const tops = starts.map((start) => start?.getBoundingClientRect().top ?? 0)
+  const bottom = end - window.scrollY + line
+  segments.forEach((segment, index) => {
+    const top = tops[index] ?? 0
+    const next = tops[index + 1] ?? bottom
+    const fill = window.scrollY >= end - 2 ? 1 : (line - top) / Math.max(1, next - top)
+    segment.style.setProperty("--fill", String(Math.min(1, Math.max(0, fill))))
+  })
 }
 
 // The strip sits flush under the top bar, whatever height the bar has on this screen.

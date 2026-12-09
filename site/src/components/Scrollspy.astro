@@ -21,7 +21,7 @@ const top = Math.min(...items.map((heading) => heading.depth))
     <button class="artifact-strip-button" type="button" aria-expanded="false" aria-controls="artifact-strip-list">
       <span class="artifact-strip-path"><span class="artifact-strip-parent"></span><span class="artifact-strip-current">{items[0].text}</span></span>
       <span class="artifact-strip-caret" aria-hidden="true">▾</span>
-      <span class="artifact-strip-progress" aria-hidden="true"></span>
+      <span class="artifact-strip-progress" aria-hidden="true">{items.filter((heading) => heading.depth - top <= 1).map((heading) => <i data-at={heading.slug} />)}</span>
     </button>
     <nav class="artifact-strip-list" id="artifact-strip-list" aria-label="Contents" hidden>
       <ol>
