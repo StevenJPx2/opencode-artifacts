@@ -279,3 +279,8 @@ html[data-view="print"]
     break-after: avoid;
   }
 }
+
+/* Heading links (#) belong to the reading page only. */
+html:not([data-view="reading"]) .artifact-heading-anchor {
+  display: none !important;
+}
