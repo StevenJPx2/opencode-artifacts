@@ -1,0 +1,44 @@
+/* Slides (src/chrome/views/slides.ts): one screen per slide under the top bar, the rest hidden. */
+html[data-view="slides"] .artifact-rail,
+html[data-view="slides"] .artifact-strip {
+  display: none;
+}
+html[data-view="slides"] main.artifact {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.artifact-deck {
+  position: relative;
+  height: calc(100dvh - var(--a-bar-height, 2.5rem));
+}
+.artifact-slide {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+}
+.artifact-slide[hidden] {
+  display: none;
+}
+.artifact-slide-body {
+  box-sizing: border-box;
+  width: min(100%, 60rem);
+  margin: auto;
+  padding: 2rem 1.5rem calc(var(--a-pager-height) + 2rem);
+}
+.artifact-slide-body > h2:first-child {
+  margin-top: 0;
+  font-size: 1.75rem;
+}
+.artifact-slide.is-cover .artifact-slide-body {
+  text-align: center;
+}
+.artifact-slide.is-cover h1 {
+  font-size: 2.5rem;
+}
+@media (min-width: 60rem) {
+  .artifact-slide-body {
+    font-size: 1.2rem;
+  }
+}

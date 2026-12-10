@@ -6,6 +6,7 @@ import type { MarkdownHeading } from "@astrojs/markdown-remark"
 import type { ArtifactDates } from "../artifacts.ts"
 import { HEAD_SCRIPT } from "../head-script.ts"
 import { themeColor } from "../og.ts"
+import { viewOf } from "../views.ts"
 import { FAMILY_NAMES, isThemeName, resolveTheme } from "../render/theme.ts"
 import "../styles/palettes.css"
 import "../styles/base.css"
@@ -14,6 +15,7 @@ import "../styles/mermaid.css"
 import "../styles/image.css"
 import "../styles/lightbox.css"
 import "../styles/overlay.css"
+import "../styles/views.css"
 import "../styles/controls.css"
 import "../styles/grid.css"
 import "../styles/footnotes.css"
@@ -30,10 +32,11 @@ type Props = {
 const { title, theme, headings, dates, description, image, source } = Astro.props
 const url = new URL(Astro.url.pathname, Astro.url)
 const agentNote = `<!-- For agents: this page's Markdown source is at ${new URL(source, url).href} (text/markdown). -->`
+const view = viewOf(Astro.url.searchParams.get("view"))
 const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) ? theme : undefined)
 ---
 <!doctype html>
-<html lang="en" data-palette={family} data-mode={mode} data-palettes={FAMILY_NAMES.join(" ")}>
+<html lang="en" data-palette={family} data-mode={mode} data-palettes={FAMILY_NAMES.join(" ")} data-view={view}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -57,7 +60,7 @@ const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) 
 </head>
 <body>
 <Fragment set:html={agentNote} />
-<TopBar title={title} family={family} mode={mode} dates={dates} />
+<TopBar title={title} family={family} mode={mode} dates={dates} view={view} />
 <main class="artifact"><slot /></main>
 <Scrollspy headings={headings} />
 <script>

@@ -2,10 +2,13 @@
 import "../styles/topbar.css"
 import type { ArtifactDates } from "../artifacts.ts"
 import { FAMILIES } from "../render/palettes.ts"
-import { FAMILY_NAMES, familyModes, type Family, type Mode } from "../render/theme.ts"
+import { familyModes, type Family, type Mode } from "../render/theme.ts"
+import { VIEWS, VIEW_NAMES, type ViewName } from "../views.ts"
 
-type Props = { title: string; family: Family; mode: Mode; dates: ArtifactDates | undefined }
-const { title, family, mode, dates } = Astro.props
+type Props = { title: string; family: Family; mode: Mode; dates: ArtifactDates | undefined; view: ViewName }
+const { title, family, mode, dates, view } = Astro.props
+// The palettes offered in the menu; the others still apply when a page is published with them.
+const MENU_FAMILIES: Family[] = ["gruvbox", "catppuccin"]
 
 // A page edited within a minute of publishing reads as just published.
 const EDIT_GRACE_MS = 60_000
@@ -28,7 +31,7 @@ const MODES: Mode[] = ["auto", "dark", "light"]
   )}
   <ui-menu class="artifact-theme">
     <ui-menu-trigger>
-      <button type="button" class="artifact-theme-button" aria-label="Theme">
+      <button type="button" class="artifact-theme-button" aria-label="View and theme">
         <span class="artifact-swatch" aria-hidden="true"><i /><i /><i /><i /><i /></span>
         <span class="artifact-theme-label">{FAMILIES[family].label}</span>
         <span class="artifact-theme-mode">{mode}</span>
@@ -36,9 +39,14 @@ const MODES: Mode[] = ["auto", "dark", "light"]
       </button>
     </ui-menu-trigger>
     <ui-menu-content class="artifact-theme-menu" hidden>
+      <ui-menu-radio-group class="artifact-views" name="view" default-value={view}>
+        <ui-menu-group-label>View</ui-menu-group-label>
+        {VIEW_NAMES.map((name) => <ui-menu-radio-item value={name}>{VIEWS[name].label}</ui-menu-radio-item>)}
+      </ui-menu-radio-group>
+      <ui-menu-separator></ui-menu-separator>
       <ui-menu-radio-group class="artifact-theme-palettes" name="palette" default-value={family}>
         <ui-menu-group-label>Palette</ui-menu-group-label>
-        {FAMILY_NAMES.map((name) => (
+        {[...new Set([...MENU_FAMILIES, family])].map((name) => (
           <ui-menu-radio-item value={name} data-modes={familyModes(name).join(" ")}>
             <span class="artifact-swatch" data-palette={name} data-mode={FAMILIES[name].modes[0]} aria-hidden="true"><i /><i /><i /><i /><i /></span>
             {FAMILIES[name].label}
