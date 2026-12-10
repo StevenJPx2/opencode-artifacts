@@ -173,6 +173,13 @@ export function layOut(deck: HTMLElement, section: Element[], cover: boolean): H
     // Every pass places or splits something; the cap only guards against a layout that never settles.
     if (++guard > 2000) break
     const part = queue.shift() ?? []
+    // A ### section with a picture gets a slide of its own: packed with another, its two columns
+    // sit above a narrow column of unrelated text.
+    if (!fresh() && parts.includes(part) && (part.some(isMedia) || blocks.some(isMedia))) {
+      start()
+      queue.unshift(part)
+      continue
+    }
     const tried = [...blocks, ...part]
     fill(current.body, tried)
     if (!overflows(current.slide)) {
