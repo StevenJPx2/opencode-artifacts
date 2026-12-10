@@ -85,7 +85,7 @@ function fill(body: HTMLElement, blocks: Element[]): void {
 
 // Text and pictures share the width so neither side dwarfs the other: the split whose columns end
 // closest in height wins. A few lines of text beside a big picture go above it instead.
-const SPLITS = ["2fr 3fr", "1fr 1fr", "3fr 2fr"]
+const SPLITS = ["minmax(0, 2fr) minmax(0, 3fr)", "minmax(0, 1fr) minmax(0, 1fr)", "minmax(0, 3fr) minmax(0, 2fr)"]
 const STACK_BELOW = 0.5
 const MIN_STACKED_PX = 200
 
@@ -101,6 +101,14 @@ function balance(body: HTMLElement, columns: HTMLElement, left: HTMLElement, rig
     if (score < best.score) best = { split, score, text, media }
   }
   columns.style.gridTemplateColumns = best.split
+  // A slide that scrolls anyway keeps the page's order: a picture beside a long text would sit
+  // far from the words about it.
+  if (best.text > slide.clientHeight) {
+    columns.remove()
+    body.classList.remove("is-split")
+    for (const block of rest) body.appendChild(block)
+    return
+  }
   if (best.text >= STACK_BELOW * best.media) return
   columns.remove()
   body.classList.remove("is-split")
