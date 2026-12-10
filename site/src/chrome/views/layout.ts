@@ -2,8 +2,9 @@ import { add } from "./dom.ts"
 
 // Lays a section of the page out as one or more slides (src/chrome/views/slides.ts).
 // - Sections start at each ## heading or --- line; what comes before the first ## is the cover.
-// - A section too tall for the screen splits at its ### headings, packing as many as fit on each
-//   slide; later parts repeat the section's title with "(2/3)".
+// - A section's opening and each of its ### parts are a slide each; later slides repeat the
+//   section's title with "(2/3)". Splits never depend on the screen: a tall slide scrolls.
+// - A slide of a sentence or two is centred in larger type.
 // - On wide screens, a slide with both text and pictures (diagrams, images, carousels) puts the
 //   pictures in a second column.
 const MEDIA = ".artifact-zoom, .artifact-carousel-box, .artifact-zoom-anchor"
@@ -32,6 +33,18 @@ function chunks(section: Element[]): Element[][] {
 
 function isMedia(block: Element): boolean {
   return block.matches(MEDIA)
+}
+
+// A paragraph or two of plain words, no pictures, lists or code.
+const SHORT_CHARACTERS = 320
+function isShort(part: Element[]): boolean {
+  const text = part.filter((block) => !isHeading(block))
+  return (
+    text.length > 0 &&
+    text.length <= 2 &&
+    text.every((block) => /^(P|BLOCKQUOTE)$/.test(block.tagName) && !block.querySelector("img, svg")) &&
+    text.reduce((sum, block) => sum + (block.textContent?.length ?? 0), 0) <= SHORT_CHARACTERS
+  )
 }
 
 function isHeading(block: Element): boolean {
@@ -110,22 +123,6 @@ function balance(body: HTMLElement, columns: HTMLElement, left: HTMLElement, rig
   body.classList.add("is-split")
 }
 
-const FILL_BEFORE_BREAK = 0.4
-
-// A part's blocks in pieces: a heading stays with the block after it, and on wide screens a
-// picture with the text before it (they sit side by side).
-function piecesOf(part: Element[]): Element[][] {
-  const pieces: Element[][] = []
-  for (const block of part) {
-    const last = pieces.at(-1)
-    if (last && last.length === 1 && last[0] && isHeading(last[0])) last.push(block)
-    else if (last && isMedia(block) && matchMedia(WIDE).matches && !last.some(isMedia)) last.push(block)
-    else if (last && block.matches(".artifact-zoom") && last.at(-1)?.matches(".artifact-zoom-anchor")) last.push(block)
-    else pieces.push([block])
-  }
-  return pieces
-}
-
 function makeSlide(): { slide: HTMLElement; body: HTMLElement } {
   const slide = document.createElement("section")
   slide.className = "artifact-slide"
@@ -150,64 +147,20 @@ function continued(title: Element): Element {
 }
 
 // Lays out one section into slides appended to deck. Slides must be visible while this runs.
+// Splits follow the writing, never the screen size: the section's opening and each ### part are
+// a slide each, and a part too tall for the screen scrolls inside its slide.
 export function layOut(deck: HTMLElement, section: Element[], cover: boolean): HTMLElement[] {
-  const parts = chunks(section)
   const title = section[0]?.tagName === "H2" ? section[0] : undefined
-  const slides: { slide: HTMLElement; blocks: Element[] }[] = []
-  let current = makeSlide()
-  let blocks: Element[] = []
-  deck.appendChild(current.slide)
-  // A part still too tall alone breaks into smaller pieces of its blocks.
-  const queue = [...parts]
-  const start = (): void => {
-    slides.push({ slide: current.slide, blocks })
-    current = makeSlide()
-    deck.appendChild(current.slide)
-    blocks = title ? [continued(title)] : []
-  }
-  // A slide holding only headings so far takes whatever comes next, so no slide is left with
-  // just a title.
-  const fresh = (): boolean => blocks.every(isHeading)
-  let guard = 0
-  while (queue.length > 0) {
-    // Every pass places or splits something; the cap only guards against a layout that never settles.
-    if (++guard > 2000) break
-    const part = queue.shift() ?? []
-    // A ### section with a picture gets a slide of its own: packed with another, its two columns
-    // sit above a narrow column of unrelated text.
-    if (!fresh() && parts.includes(part) && (part.some(isMedia) || blocks.some(isMedia))) {
-      start()
-      queue.unshift(part)
-      continue
-    }
-    const tried = [...blocks, ...part]
-    fill(current.body, tried)
-    if (!overflows(current.slide)) {
-      blocks = tried
-      continue
-    }
-    if (!fresh()) {
-      fill(current.body, blocks)
-      // A slide still mostly empty takes the start of the next part rather than ending early.
-      const pieces = part.length > 1 && current.body.offsetHeight < FILL_BEFORE_BREAK * current.slide.clientHeight ? piecesOf(part) : []
-      if (pieces.length > 1) queue.unshift(...pieces)
-      else {
-        start()
-        queue.unshift(part)
-      }
-      continue
-    }
-    if (part.length > 1) {
-      const pieces = piecesOf(part)
-      if (pieces.length > 1) {
-        fill(current.body, blocks)
-        queue.unshift(...pieces)
-        continue
-      }
-    }
-    blocks = tried
-  }
-  slides.push({ slide: current.slide, blocks })
+  const parts = chunks(section)
+  // An opening that is only the title joins the first part.
+  if (parts.length > 1 && parts[0]?.every(isHeading)) parts.splice(0, 2, [...(parts[0] ?? []), ...(parts[1] ?? [])])
+  const slides = parts.map((part, index) => {
+    const { slide, body } = makeSlide()
+    deck.appendChild(slide)
+    fill(body, index > 0 && title ? [continued(title), ...part] : part)
+    if (!cover && isShort(part)) slide.classList.add("is-short")
+    return { slide }
+  })
   if (slides.length > 1 && title) {
     slides.forEach(({ slide }, index) => {
       const heading = slide.querySelector(".artifact-slide-body > h2")

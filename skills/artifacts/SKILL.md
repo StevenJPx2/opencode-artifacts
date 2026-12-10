@@ -81,7 +81,7 @@ color inputs show as the page's styled controls; `<script>`, `<iframe>`,
 
 ## Themes
 
-`view` sets the view the page opens in: `reading` (default), `slides` (each `##` section is a slide; tall sections split at `###`, pictures sit beside text on wide screens; `---` also starts a slide), `outline` (sections folded under their headings) or `print`. Readers can switch views from the top-right menu, and `?view=` in a link opens a view.
+`view` sets the view the page opens in: `reading` (default), `slides` (each `##` section's opening and each `###` part is a slide, whatever the screen size; a tall slide scrolls; pictures sit beside text on wide screens; `---` also starts a slide), `outline` (sections folded under their headings) or `print`. Readers can switch views from the top-right menu, and `?view=` in a link opens a view.
 
 `theme` sets the starting palette; readers can switch and their choice is remembered. Families:
 `gruvbox` (default), `catppuccin` and `tokyo-night`. A family

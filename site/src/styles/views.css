@@ -284,3 +284,12 @@ html[data-view="print"]
 html:not([data-view="reading"]) .artifact-heading-anchor {
   display: none !important;
 }
+
+/* A slide of a sentence or two: centred, in larger type. */
+.artifact-slide.is-short .artifact-slide-body {
+  margin-block: auto;
+}
+.artifact-slide.is-short .artifact-slide-body > :is(p, blockquote) {
+  font-size: 1.5em;
+  line-height: 1.5;
+}
