@@ -27,6 +27,11 @@ describe("adjacent expandable figures", () => {
     expect(galleries(html)).toEqual([undefined, "g1", "g1"])
   })
 
+  test("the images of one table row form a gallery", async () => {
+    const html = await render("| Slide | Before | After |\n|---|---|---|\n| 1 | ![](a.png) | ![](b.png) |\n| 2 | ![](c.png) | text |\n")
+    expect(galleries(html)).toEqual(["g1", "g1", undefined])
+  })
+
   test("an image in a sentence is left alone", async () => {
     const html = await render("see ![A](a.png) here\n\n![B](b.png)\n")
     expect(galleries(html)).toEqual([undefined, undefined])

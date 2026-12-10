@@ -2,6 +2,7 @@
 // - Images written with nothing between them (one paragraph, only spaces or line breaks) become a
 //   carousel on the page: <div class="artifact-carousel">.
 // - Figures and carousels separated only by blank lines stay stacked on the page.
+// - In a table, the figures of one row.
 // Either way, two or more adjacent figures share data-gallery="gN", and the expanded view
 // (src/chrome/lightbox.ts) pages through them with arrows and thumbnails.
 // The Markdown processor has already lifted figures out of their paragraphs, leaving empty <p></p>
@@ -30,6 +31,13 @@ export function addGalleries(html: string): string {
   let count = 0
   for (const run of text.matchAll(RUN)) {
     const members = Array.from(run[0].matchAll(SLOT), (slot) => Number(slot[1]))
+    if (members.length < 2) continue
+    count += 1
+    for (const member of members) gallery.set(member, "g" + count)
+  }
+  // In a table, the figures of one row (a before and an after, say) form a gallery.
+  for (const row of text.matchAll(/<tr>[\s\S]*?<\/tr>/g)) {
+    const members = Array.from(row[0].matchAll(SLOT), (slot) => Number(slot[1])).filter((member) => !gallery.has(member))
     if (members.length < 2) continue
     count += 1
     for (const member of members) gallery.set(member, "g" + count)
