@@ -287,3 +287,13 @@ html[data-view="print"] .artifact-theme-views [data-view="print"] {
 .artifact-menu-view > .artifact-icon {
   height: 1.3em;
 }
+
+/* The button's view icon sits on the swatch's centre line. */
+.artifact-theme-views {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+}
+.artifact-theme-views .artifact-icon svg {
+  display: block;
+}
