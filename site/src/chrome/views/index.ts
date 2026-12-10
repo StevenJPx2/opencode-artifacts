@@ -1,4 +1,6 @@
 import { DEFAULT_VIEW, viewOf, type ViewName } from "../../views.ts"
+import { outlineView } from "./outline.ts"
+import { printView } from "./print.ts"
 import { slidesView } from "./slides.ts"
 import type { View } from "./types.ts"
 
@@ -7,6 +9,8 @@ import type { View } from "./types.ts"
 const VIEWS: Record<ViewName, View> = {
   reading: { enter: () => {}, leave: () => {} },
   slides: slidesView(),
+  outline: outlineView(),
+  print: printView(),
 }
 
 const root = document.documentElement
@@ -21,7 +25,8 @@ function switchTo(name: ViewName): void {
   root.dataset.view = name
   group?.setAttribute("value", name)
   const url = new URL(location.href)
-  if (name === DEFAULT_VIEW) url.searchParams.delete("view")
+  // The address names a view only when it isn't the one the page opens in.
+  if (name === (root.dataset.pageView ?? DEFAULT_VIEW)) url.searchParams.delete("view")
   else url.searchParams.set("view", name)
   history.replaceState(history.state, "", url)
   VIEWS[name].enter(main)

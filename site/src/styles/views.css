@@ -178,3 +178,83 @@ html[data-view="slides"] main.artifact {
   transform-origin: 0 0;
   overflow: hidden;
 }
+
+/* Outline (src/chrome/views/outline.ts): sections fold under their headings. */
+html[data-view="outline"] .artifact-rail {
+  display: none;
+}
+.artifact-outline-bar {
+  display: flex;
+  gap: 0.5ch;
+  margin: 1rem 0;
+}
+details.artifact-outline-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--a-border);
+}
+details.artifact-outline-section > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  padding: 0.35rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+details.artifact-outline-section > summary::-webkit-details-marker {
+  display: none;
+}
+details.artifact-outline-section > summary::before {
+  content: "▸";
+  color: var(--a-muted);
+  flex: none;
+}
+details.artifact-outline-section[open] > summary::before {
+  content: "▾";
+}
+details.artifact-outline-section > summary > :is(h2, h3) {
+  margin: 0;
+}
+.artifact-outline-body {
+  padding: 0 0 1rem 2ch;
+}
+details.artifact-outline-section .artifact-outline-body details.artifact-outline-section:last-child {
+  border-bottom: 0;
+}
+
+/* Print (src/chrome/views/print.ts), and printing from any view. */
+html[data-view="print"]
+  :is(.artifact-rail, .artifact-strip, .artifact-copy, .artifact-wrap, .artifact-zoom-inline, .artifact-heading-anchor) {
+  display: none !important;
+}
+.artifact-print-button {
+  margin: 1rem 0;
+}
+@media print {
+  .artifact-bar,
+  .artifact-rail,
+  .artifact-strip,
+  .artifact-print-button,
+  .artifact-overlay,
+  .artifact-copy,
+  .artifact-wrap,
+  .artifact-heading-anchor,
+  .artifact-outline-bar {
+    display: none !important;
+  }
+  main.artifact {
+    max-width: none;
+    padding: 0;
+  }
+  pre,
+  figure,
+  table,
+  .artifact-code {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

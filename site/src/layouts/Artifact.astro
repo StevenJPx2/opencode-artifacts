@@ -28,15 +28,18 @@ type Props = {
   description: string
   image: string
   source: string
+  // The view the page was published to open in; ?view= in the address overrides it.
+  view?: string | undefined
 }
-const { title, theme, headings, dates, description, image, source } = Astro.props
+const { title, theme, headings, dates, description, image, source, view: opensIn } = Astro.props
 const url = new URL(Astro.url.pathname, Astro.url)
 const agentNote = `<!-- For agents: this page's Markdown source is at ${new URL(source, url).href} (text/markdown). -->`
-const view = viewOf(Astro.url.searchParams.get("view"))
+const pageView = viewOf(opensIn)
+const view = viewOf(Astro.url.searchParams.get("view") ?? pageView)
 const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) ? theme : undefined)
 ---
 <!doctype html>
-<html lang="en" data-palette={family} data-mode={mode} data-palettes={FAMILY_NAMES.join(" ")} data-view={view}>
+<html lang="en" data-palette={family} data-mode={mode} data-palettes={FAMILY_NAMES.join(" ")} data-view={view} data-page-view={pageView}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

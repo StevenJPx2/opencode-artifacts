@@ -4,6 +4,7 @@ import type { ArtifactDates } from "../artifacts.ts"
 import { FAMILIES } from "../render/palettes.ts"
 import { familyModes, type Family, type Mode } from "../render/theme.ts"
 import { VIEWS, VIEW_NAMES, type ViewName } from "../views.ts"
+import { MODE_ICONS, VIEW_ICONS } from "./icons.ts"
 
 type Props = { title: string; family: Family; mode: Mode; dates: ArtifactDates | undefined; view: ViewName }
 const { title, family, mode, dates, view } = Astro.props
@@ -16,7 +17,7 @@ const edited = dates !== undefined && dates.updated - dates.published > EDIT_GRA
 // Without the page script the times read as UTC; src/chrome/dates.ts makes them relative and local.
 const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC"
 
-const MODE_LABELS: Record<Mode, string> = { auto: "Auto (system)", dark: "Dark", light: "Light" }
+const MODE_LABELS: Record<Mode, string> = { auto: "Auto", dark: "Dark", light: "Light" }
 const MODES: Mode[] = ["auto", "dark", "light"]
 ---
 <header class="artifact-bar">
@@ -32,6 +33,7 @@ const MODES: Mode[] = ["auto", "dark", "light"]
   <ui-menu class="artifact-theme">
     <ui-menu-trigger>
       <button type="button" class="artifact-theme-button" aria-label="View and theme">
+        <span class="artifact-theme-views" aria-hidden="true">{VIEW_NAMES.map((name) => <span class="artifact-icon" data-view={name} set:html={VIEW_ICONS[name]} />)}</span>
         <span class="artifact-swatch" aria-hidden="true"><i /><i /><i /><i /><i /></span>
         <span class="artifact-theme-label">{FAMILIES[family].label}</span>
         <span class="artifact-theme-mode">{mode}</span>
@@ -41,7 +43,12 @@ const MODES: Mode[] = ["auto", "dark", "light"]
     <ui-menu-content class="artifact-theme-menu" hidden>
       <ui-menu-radio-group class="artifact-views" name="view" default-value={view}>
         <ui-menu-group-label>View</ui-menu-group-label>
-        {VIEW_NAMES.map((name) => <ui-menu-radio-item value={name}>{VIEWS[name].label}</ui-menu-radio-item>)}
+        {VIEW_NAMES.map((name) => (
+          <ui-menu-radio-item value={name} class="artifact-menu-view">
+            <span class="artifact-icon" aria-hidden="true" set:html={VIEW_ICONS[name]} />
+            <span class="artifact-menu-text"><span>{VIEWS[name].label}</span><small>{VIEWS[name].caption}</small></span>
+          </ui-menu-radio-item>
+        ))}
       </ui-menu-radio-group>
       <ui-menu-separator></ui-menu-separator>
       <ui-menu-radio-group class="artifact-theme-palettes" name="palette" default-value={family}>
@@ -57,7 +64,10 @@ const MODES: Mode[] = ["auto", "dark", "light"]
       <ui-menu-radio-group class="artifact-theme-modes" name="mode" default-value={mode}>
         <ui-menu-group-label>Mode</ui-menu-group-label>
         {MODES.map((name) => (
-          <ui-menu-radio-item value={name}>{MODE_LABELS[name]}</ui-menu-radio-item>
+          <ui-menu-radio-item value={name} class="artifact-menu-mode" aria-label={MODE_LABELS[name]}>
+            <span class="artifact-icon" aria-hidden="true" set:html={MODE_ICONS[name]} />
+            <small>{MODE_LABELS[name]}</small>
+          </ui-menu-radio-item>
         ))}
       </ui-menu-radio-group>
     </ui-menu-content>

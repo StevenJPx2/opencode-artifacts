@@ -17,7 +17,7 @@ export function checkTitle(title: string): void {
 export const publishTool = {
   name: "artifact_publish",
   description:
-    "Publish a Markdown artifact (a markdown string or a .md file) as a styled web page. Markdown supports mermaid fences for diagrams and charts (pie, xychart-beta, sankey, radar and more) and local images by absolute path. theme picks the starting palette. The result's problems lists blocks that failed to render (line, block, message); fix them with artifact_edit. Load the artifacts skill for the full authoring guide.",
+    "Publish a Markdown artifact (a markdown string or a .md file) as a styled web page. Markdown supports mermaid fences for diagrams and charts (pie, xychart-beta, sankey, radar and more) and local images by absolute path. theme picks the starting palette; view the starting view (reading, slides, outline, print). The result's problems lists blocks that failed to render (line, block, message); fix them with artifact_edit. Load the artifacts skill for the full authoring guide.",
   input: {
     type: "object",
     properties: {
@@ -29,11 +29,11 @@ export const publishTool = {
     additionalProperties: false,
   },
   async execute(raw: unknown) {
-    const { title, ttlMinutes = DEFAULT_TTL_MINUTES, theme, ...content } = raw as PublishArgs
+    const { title, ttlMinutes = DEFAULT_TTL_MINUTES, theme, view, ...content } = raw as PublishArgs
     checkTitle(title)
     const expiresAt = expiresAfter(ttlMinutes)
     const markdown = chooseMarkdown(content)
-    const request = { title, markdown, theme, expiresAt, images: collectImages(markdown) }
+    const request = { title, markdown, theme, view, expiresAt, images: collectImages(markdown) }
     const remote = remoteConfig()
     const id = createId()
     const { problems } = await pushArtifact(remote, id, request)

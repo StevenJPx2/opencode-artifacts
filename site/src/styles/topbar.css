@@ -202,3 +202,83 @@
 .artifact-theme-menu ui-menu-radio-item > * {
   pointer-events: none;
 }
+
+/* Icons (src/components/icons.ts): Lucide's 24px strokes drawn at the text's size. */
+.artifact-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.artifact-icon svg {
+  width: 1.1em;
+  height: 1.1em;
+  stroke-width: 1.75;
+}
+/* The button shows the current view's icon. */
+.artifact-theme-views .artifact-icon {
+  display: none;
+}
+html[data-view="reading"] .artifact-theme-views [data-view="reading"],
+html[data-view="slides"] .artifact-theme-views [data-view="slides"],
+html[data-view="outline"] .artifact-theme-views [data-view="outline"],
+html[data-view="print"] .artifact-theme-views [data-view="print"] {
+  display: inline-grid;
+}
+/* Views: icon, name and a line saying what it is; the checked one in the accent colour. */
+.artifact-theme-menu ui-menu-radio-item.artifact-menu-view {
+  gap: 1.25ch;
+  padding: 0.4rem 1.5ch;
+}
+/* No ( ) markers on these rows: the checked one is in the accent colour instead. */
+.artifact-theme-menu ui-menu-radio-item::before,
+.artifact-theme-menu ui-menu-radio-item[data-checked]::before {
+  content: none;
+}
+.artifact-theme-menu ui-menu-radio-item {
+  padding-left: 1.5ch;
+}
+.artifact-theme-palettes ui-menu-radio-item[data-checked] {
+  color: var(--a-accent);
+}
+.artifact-menu-text {
+  display: grid;
+  line-height: 1.3;
+}
+.artifact-menu-text small {
+  color: var(--a-muted);
+  font-size: 0.75rem;
+}
+.artifact-theme-menu ui-menu-radio-item[data-checked] > .artifact-icon,
+.artifact-theme-menu ui-menu-radio-item[data-checked] .artifact-menu-text > span {
+  color: var(--a-accent);
+}
+/* Mode: three choices side by side. */
+.artifact-theme-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  padding: 0 1ch 0.4rem;
+}
+.artifact-theme-modes ui-menu-group-label {
+  grid-column: 1 / -1;
+  padding-left: 0;
+}
+.artifact-theme-menu ui-menu-radio-item.artifact-menu-mode {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 3rem;
+  padding: 0.35rem 0;
+  border: 1px solid var(--a-border);
+}
+.artifact-theme-menu ui-menu-radio-item.artifact-menu-mode small {
+  font-size: 0.7rem;
+  color: var(--a-muted);
+}
+.artifact-theme-menu ui-menu-radio-item.artifact-menu-mode[data-checked] {
+  border-color: var(--a-accent);
+  color: var(--a-accent);
+}
+.artifact-theme-menu ui-menu-radio-item.artifact-menu-mode[data-checked] small {
+  color: var(--a-accent);
+}

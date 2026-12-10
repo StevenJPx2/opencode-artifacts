@@ -25,9 +25,10 @@ function fit(palette: string, mode: Mode): Mode {
   return allowed.includes(mode) ? mode : (allowed[0] ?? "dark")
 }
 
+// The print view (src/chrome/views/print.ts) shows a palette's light scheme whatever was chosen.
 function show(palette: string, mode: Mode): void {
   root.dataset.palette = palette
-  root.dataset.mode = fit(palette, mode)
+  root.dataset.mode = root.dataset.view === "print" && modesOf(palette).includes("light") ? "light" : fit(palette, mode)
 }
 
 // The button and the radio groups follow the chosen theme; unavailable modes are disabled.

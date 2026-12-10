@@ -15,8 +15,8 @@ blocks.
 
 | Tool | Use |
 | --- | --- |
-| `artifact_publish` | `title` (required), `markdown` or `file`, optional `theme`, `ttlMinutes` (default 240) |
-| `artifact_edit` | Same `id` and URL. Pass new `markdown`/`file`, or a `patch` `{ search, replace }` (first exact match), or `title`, `theme`, `ttlMinutes` |
+| `artifact_publish` | `title` (required), `markdown` or `file`, optional `theme`, `view`, `ttlMinutes` (default 240) |
+| `artifact_edit` | Same `id` and URL. Pass new `markdown`/`file`, or a `patch` `{ search, replace }` (first exact match), or `title`, `theme`, `view`, `ttlMinutes` |
 | `artifact_delete` | Remove an artifact now |
 
 Prefer `patch` for small fixes; send the whole document only when most of it changes. Give the
@@ -80,6 +80,8 @@ color inputs show as the page's styled controls; `<script>`, `<iframe>`,
 `<embed>` and `<object>` are removed and reported.
 
 ## Themes
+
+`view` sets the view the page opens in: `reading` (default), `slides` (each `##` section is a slide; tall sections split at `###`, pictures sit beside text on wide screens; `---` also starts a slide), `outline` (sections folded under their headings) or `print`. Readers can switch views from the top-right menu, and `?view=` in a link opens a view.
 
 `theme` sets the starting palette; readers can switch and their choice is remembered. Families:
 `gruvbox` (default), `catppuccin` and `tokyo-night`. A family

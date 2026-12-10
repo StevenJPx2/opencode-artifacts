@@ -8,6 +8,9 @@ import { remarkExtensions, type Extension, type Problem } from "./extension.ts"
 import { MAX_MERMAID_SOURCE_CHARS } from "./extensions/mermaid.ts"
 import { THEME_NAMES, isThemeName, resolveTheme } from "./theme.ts"
 
+// The page's main content, without the top bar (whose menu has icons).
+const body = (html: string): string => html.slice(html.indexOf("<main"))
+
 const F = String.fromCharCode(96).repeat(3)
 const cacheRoot = mkdtempSync(join(tmpdir(), "opencode-artifacts-render-"))
 
@@ -161,20 +164,20 @@ flowchart LR
     expect(html).toContain('id="mermaid1"')
     expect(html).toContain('id="mermaid2"')
     expect([...html.matchAll(/<figure id="([^"]+)"/g)].map((match) => match[1])).toEqual(["mermaid1", "mermaid2"])
-    expect(html.match(/<svg/g)?.length).toBe(2)
+    expect(body(html).match(/<svg/g)?.length).toBe(2)
   })
 
   test("leaves a mermaid example nested inside another fence alone", async () => {
     const html = await renderMarkdown(F + F + "markdown\n" + F + "mermaid\n" + diagram + "\n" + F + "\n" + F + F)
     expect(html).toContain("mermaid")
-    expect(html).not.toContain("<svg")
+    expect(body(html)).not.toContain("<svg")
   })
 
   test("contains invalid syntax in a visible error block", async () => {
     const html = await renderMarkdown(F + "mermaid\nflowchart LR\n  A -->\n" + F)
     expect(html).toContain("artifact-mermaid-error")
     expect(html).toContain("Parse error")
-    expect(html).not.toContain("<svg")
+    expect(body(html)).not.toContain("<svg")
   })
 
   test("contains oversized source in a visible error block", async () => {
@@ -182,14 +185,14 @@ flowchart LR
     const html = await renderMarkdown(`\`\`\`mermaid\n${source}\n\`\`\``)
     expect(html).toContain("artifact-mermaid-error")
     expect(html).toContain("source exceeds")
-    expect(html).not.toContain("<svg")
+    expect(body(html)).not.toContain("<svg")
   })
 
   test("keeps Markdown without fences unchanged", async () => {
     const html = await renderMarkdown("# Plain\n\nSome **text** and a [link](https://example.com).")
     expect(html).toMatch(/<h1[^>]*>Plain<a [^>]*href="#[^"]+"[^>]*>#<\/a><\/h1>/)
     expect(html).toContain("<strong>text</strong>")
-    expect(html).not.toContain("<svg")
+    expect(body(html)).not.toContain("<svg")
     expect(html).not.toContain("<figure")
     expect(html).not.toContain("ondine-flowchart")
   })

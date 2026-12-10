@@ -24,6 +24,8 @@ export type PublishRequest = {
   title: string
   markdown: string
   theme?: string | undefined
+  // The view the page opens in (site/src/views.ts); readers can still switch.
+  view?: string | undefined
   expiresAt: number
   images: Record<string, ImageUpload>
   // On edits, when the artifact was first published (from its source); absent on a new artifact.
@@ -41,6 +43,7 @@ export type ArtifactSource = {
   title: string
   markdown: string
   theme: string | undefined
+  view: string | undefined
   expiresAt: number
   // Absent for artifacts published before dates were recorded.
   publishedAt: number | undefined
@@ -58,7 +61,7 @@ function isImageUpload(value: unknown): value is ImageUpload {
 
 export function isPublishRequest(value: unknown): value is PublishRequest {
   if (typeof value !== "object" || value === null) return false
-  const { title, markdown, theme, expiresAt, images, publishedAt } = value as Record<string, unknown>
+  const { title, markdown, theme, view, expiresAt, images, publishedAt } = value as Record<string, unknown>
   if (typeof images !== "object" || images === null || Array.isArray(images)) return false
   const uploads = Object.values(images)
   return (
@@ -68,6 +71,7 @@ export function isPublishRequest(value: unknown): value is PublishRequest {
     typeof markdown === "string" &&
     utf8Bytes(markdown) <= MAX_MARKDOWN_BYTES &&
     (theme === undefined || typeof theme === "string") &&
+    (view === undefined || typeof view === "string") &&
     typeof expiresAt === "number" &&
     Number.isFinite(expiresAt) &&
     (publishedAt === undefined || (typeof publishedAt === "number" && Number.isFinite(publishedAt))) &&

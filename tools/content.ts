@@ -1,16 +1,27 @@
 import { readFileSync } from "node:fs"
 import { extname } from "node:path"
 import { THEME_NAMES, type ThemeName } from "../site/src/render/theme.ts"
+import { VIEW_NAMES, type ViewName } from "../site/src/views.ts"
 
 export const DEFAULT_TTL_MINUTES = 240
 const MIN_TTL_MINUTES = 1
 
-export type ArtifactContent = { file?: string | undefined; markdown?: string | undefined; theme?: ThemeName | undefined }
+export type ArtifactContent = {
+  file?: string | undefined
+  markdown?: string | undefined
+  theme?: ThemeName | undefined
+  view?: ViewName | undefined
+}
 
 export const contentProps = {
   file: { type: "string", description: "Path to a .md file" },
   markdown: { type: "string" },
   theme: { type: "string", enum: THEME_NAMES },
+  view: {
+    type: "string",
+    enum: VIEW_NAMES,
+    description: "The view the page opens in; readers can switch. slides presents each ## section as slides.",
+  },
 } as const
 
 // New content wins; with neither, the prior Markdown (on edit) carries over.

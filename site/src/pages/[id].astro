@@ -23,4 +23,4 @@ const { artifact } = view
 const source = `/${id}.md`
 const image = new URL(`/${id}/og.png?v=${artifact.dates?.updated ?? 0}`, Astro.url).href
 ---
-<Artifact title={artifact.title} theme={artifact.theme} headings={artifact.headings} dates={artifact.dates} description={describeBody(artifact.body)} image={image} source={source}><Fragment set:html={artifact.body} /></Artifact>
+<Artifact title={artifact.title} theme={artifact.theme} view={artifact.view} headings={artifact.headings} dates={artifact.dates} description={describeBody(artifact.body)} image={image} source={source}><Fragment set:html={artifact.body} /></Artifact>

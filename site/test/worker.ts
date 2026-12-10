@@ -3,7 +3,7 @@ import { collectImages } from "../../images.ts"
 import type { Problem, PublishResponse } from "../../protocol.ts"
 import { TEST_TOKEN } from "./worker-setup.ts"
 
-export type Presentation = { title?: string; theme?: string; id?: string; publishedAt?: number }
+export type Presentation = { title?: string; theme?: string; view?: string; id?: string; publishedAt?: number }
 export type PublishedPage = { url: string; html: string; problems: Problem[] }
 
 let next = 0
@@ -19,6 +19,7 @@ export async function publish(markdown: string, presentation: Presentation = {})
     body: JSON.stringify({
       title: presentation.title ?? "Artifact",
       theme: presentation.theme,
+      view: presentation.view,
       markdown,
       expiresAt: Date.now() + 3_600_000,
       images: collectImages(markdown),

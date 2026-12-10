@@ -59,8 +59,8 @@ const sent = new Map<string, ArtifactSource>()
 
 // publishedAt is the time this process sent the first version; the Worker's own clock may differ
 // slightly, which only matters for display.
-export function remember(id: string, { title, markdown, theme, expiresAt, publishedAt }: PublishRequest): void {
-  sent.set(id, { title, markdown, theme, expiresAt, publishedAt: publishedAt ?? Date.now() })
+export function remember(id: string, { title, markdown, theme, view, expiresAt, publishedAt }: PublishRequest): void {
+  sent.set(id, { title, markdown, theme, view, expiresAt, publishedAt: publishedAt ?? Date.now() })
 }
 
 export function forget(id: string): void {
