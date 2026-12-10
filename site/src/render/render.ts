@@ -2,6 +2,7 @@ import { createMarkdownProcessor, type MarkdownHeading } from "@astrojs/markdown
 import type { ImageUpload } from "../../../protocol.ts"
 import { remarkExtensions, type Problem } from "./extension.ts"
 import { EXTENSIONS } from "./extensions/index.ts"
+import { addGalleries } from "./gallery.ts"
 import { addLightboxes } from "./lightbox.ts"
 
 export type RenderedBody = { body: string; headings: MarkdownHeading[]; problems: Problem[] }
@@ -39,5 +40,5 @@ export async function renderBody(markdown: string, images: Readonly<Record<strin
     remarkPlugins: [remarkExtensions(EXTENSIONS, problems, images)],
   })
   const { code, metadata } = await processor.render(markdown)
-  return { body: linkHeadings(wrapTables(addLightboxes(code))), headings: metadata.headings, problems }
+  return { body: linkHeadings(wrapTables(addLightboxes(addGalleries(code)))), headings: metadata.headings, problems }
 }

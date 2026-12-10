@@ -28,3 +28,27 @@ html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) > .artifact-z
   display: inline;
   padding: 0;
 }
+/* Images side by side in the Markdown: one at a time, swiped or stepped (src/chrome/carousel.ts). */
+.artifact-carousel {
+  display: flex;
+  align-items: center;
+  margin: 1.25rem 0 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.artifact-carousel > figure,
+.artifact-carousel-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0;
+  scroll-snap-align: center;
+}
+.artifact-carousel-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5ch;
+  margin: 0.5rem 0 1.25rem;
+}

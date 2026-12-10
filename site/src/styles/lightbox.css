@@ -219,3 +219,62 @@ html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view > :is(
     padding-bottom: 0;
   }
 }
+
+/* Galleries: ‹ n / N › in the toolbar and a row of thumbnails under the item (src/chrome/lightbox.ts). */
+.artifact-zoom-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5ch;
+  margin-left: 1ch;
+}
+.artifact-zoom-count,
+.artifact-carousel-count {
+  min-width: 5ch;
+  text-align: center;
+  color: var(--a-muted);
+  font-variant-numeric: tabular-nums;
+}
+.artifact-zoom-thumbs {
+  display: none;
+}
+html[data-zoom-script] .artifact-zoom.is-open > .artifact-zoom-thumbs {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background: var(--a-surface);
+  border-top: 1px solid var(--a-border);
+  cursor: default;
+}
+.artifact-zoom-thumb {
+  flex: none;
+  width: 4.5rem;
+  height: 3rem;
+  padding: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--a-bg);
+  border: 1px solid var(--a-border-strong);
+  cursor: pointer;
+  opacity: 0.6;
+}
+.artifact-zoom-thumb[aria-current] {
+  border-color: var(--a-accent);
+  opacity: 1;
+}
+.artifact-zoom-thumb > :is(svg, img) {
+  max-width: 100% !important;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .artifact-zoom-thumb:hover {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+    opacity: 1;
+  }
+}

@@ -22,7 +22,9 @@ function fitWidth(view: HTMLElement, svg: Media): number {
   const ratio = size?.ratio ?? 0.6
   const style = getComputedStyle(view)
   const panel = view.parentElement
-  const toolbar = panel?.querySelector<HTMLElement>(".artifact-zoom-tools")?.offsetHeight ?? 0
+  const toolbar =
+    (panel?.querySelector<HTMLElement>(".artifact-zoom-tools")?.offsetHeight ?? 0) +
+    (panel?.querySelector<HTMLElement>(":scope > .artifact-zoom-thumbs")?.offsetHeight ?? 0)
   const maxPanel = panel ? parseFloat(getComputedStyle(panel).maxHeight) : innerHeight
   const width = view.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
   const height = maxPanel - toolbar - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 2
@@ -182,6 +184,85 @@ if (figures.length > 0) {
   let open: HTMLElement | undefined
   const zooms = new Map(figures.map((figure) => [figure, addTools(figure)]))
 
+  // Adjacent figures (data-gallery, from src/render/gallery.ts) page through each other: ‹ › in the
+  // toolbar, ← →, a swipe at fit on touch, and a row of thumbnails shared by the group.
+  const galleries = new Map<string, HTMLElement[]>()
+  for (const figure of figures) {
+    const name = figure.dataset.gallery
+    if (name) galleries.set(name, [...(galleries.get(name) ?? []), figure])
+  }
+  const membersOf = (figure: HTMLElement): HTMLElement[] => galleries.get(figure.dataset.gallery ?? "") ?? []
+  const go = (figure: HTMLElement, step: number): void => {
+    const members = membersOf(figure)
+    const target = members[members.indexOf(figure) + step]
+    if (!target) return
+    history.replaceState({ zoom: target.id }, "", "#" + target.id)
+    show(target)
+  }
+  const strips = new Map<string, HTMLElement>()
+  for (const [name, members] of galleries) {
+    const strip = document.createElement("div")
+    strip.className = "artifact-zoom-thumbs"
+    members.forEach((member, index) => {
+      const thumb = document.createElement("button")
+      thumb.type = "button"
+      thumb.className = "artifact-zoom-thumb"
+      thumb.setAttribute("aria-label", "Show item " + (index + 1))
+      const media = member.querySelector(".artifact-zoom-view > svg, .artifact-zoom-view > img")
+      if (media) {
+        const copy = media.cloneNode(true) as Element
+        copy.removeAttribute("id")
+        if (copy instanceof HTMLElement || copy instanceof SVGElement) copy.style.removeProperty("width")
+        copy.removeAttribute("data-sized")
+        copy.setAttribute("aria-hidden", "true")
+        thumb.appendChild(copy)
+      }
+      thumb.addEventListener("click", () => {
+        if (open && open !== member) go(open, members.indexOf(member) - members.indexOf(open))
+      })
+      strip.appendChild(thumb)
+    })
+    strips.set(name, strip)
+    for (const member of members) {
+      const zoom = zooms.get(member)
+      const tools = zoom?.expanded.bar
+      if (!zoom || !tools) continue
+      const previous = zoomButton("Previous", "‹")
+      const count = document.createElement("span")
+      count.className = "artifact-zoom-count"
+      count.textContent = members.indexOf(member) + 1 + " / " + members.length
+      const next = zoomButton("Next", "›")
+      previous.disabled = member === members[0]
+      next.disabled = member === members[members.length - 1]
+      previous.addEventListener("click", () => go(member, -1))
+      next.addEventListener("click", () => go(member, 1))
+      const nav = document.createElement("div")
+      nav.className = "artifact-zoom-nav"
+      for (const part of [previous, count, next]) nav.appendChild(part)
+      tools.insertBefore(nav, tools.querySelector(".artifact-zoom-close"))
+      const view = member.querySelector<HTMLElement>(".artifact-zoom-view")
+      let start: { x: number; y: number } | undefined
+      view?.addEventListener(
+        "touchstart",
+        (event) => {
+          const touch = event.touches[0]
+          start = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : undefined
+        },
+        { passive: true },
+      )
+      view?.addEventListener(
+        "touchend",
+        (event) => {
+          const touch = event.changedTouches[0]
+          if (!start || !touch || open !== member || zoom.expanded.step() !== FIT || view.scrollWidth > view.clientWidth + 1) return
+          const dx = touch.clientX - start.x
+          if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(touch.clientY - start.y)) go(member, dx < 0 ? 1 : -1)
+        },
+        { passive: true },
+      )
+    }
+  }
+
   const show = (figure: HTMLElement | undefined): void => {
     open?.classList.remove("is-open")
     open?.style.removeProperty("height")
@@ -191,10 +272,17 @@ if (figures.length > 0) {
     figure?.classList.add("is-open")
     root.style.overflow = figure ? "hidden" : ""
     if (figure) {
+      const strip = strips.get(figure.dataset.gallery ?? "")
+      if (strip) {
+        figure.appendChild(strip)
+        const index = membersOf(figure).indexOf(figure)
+        Array.from(strip.children).forEach((thumb, position) => thumb.toggleAttribute("aria-current", position === index))
+      }
       figure.tabIndex = -1
       zooms.get(figure)?.expanded.set(FIT)
       // The panel keeps its fitted size while zooming; the view scrolls instead.
       figure.style.height = figure.offsetHeight + "px"
+      strip?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" })
     }
     if (figure) figure.querySelector<HTMLElement>(".artifact-zoom-close")?.focus({ preventScroll: true })
   }
@@ -235,6 +323,10 @@ if (figures.length > 0) {
   )
   addEventListener("popstate", () => show(fromHash()))
   document.addEventListener("keydown", (event) => {
+    if (open && (event.key === "ArrowLeft" || event.key === "ArrowRight") && membersOf(open).length > 0) {
+      event.preventDefault()
+      go(open, event.key === "ArrowLeft" ? -1 : 1)
+    }
     if (event.key === "Escape" && open) {
       event.preventDefault()
       close()
