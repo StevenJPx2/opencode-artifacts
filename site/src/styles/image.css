@@ -11,25 +11,20 @@
   font-size: 0.9rem;
   margin-top: 0.5rem;
 }
-
-/* The enlarged view (src/chrome/images.ts). */
-.artifact-image-open {
-  cursor: zoom-in;
+/* Images open in the diagrams' expanded view (src/chrome/images.ts, lightbox.ts) but have no zoom
+   controls on the page; a click opens them. */
+html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) > .artifact-zoom-inline {
+  display: none;
 }
-.artifact-image-view {
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100dvh - 2rem);
+html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) > .artifact-zoom-view {
+  padding-bottom: 0;
+}
+.artifact-image.is-inline:not(.is-open) {
+  display: inline-block;
+  margin: 0;
+  vertical-align: middle;
+}
+.artifact-image.is-inline:not(.is-open) > .artifact-zoom-view {
+  display: inline;
   padding: 0;
-  border: 1px solid var(--a-border);
-  background: var(--a-bg);
-  cursor: zoom-out;
-}
-.artifact-image-view::backdrop {
-  background: color-mix(in oklab, var(--a-bg) 80%, transparent);
-}
-.artifact-image-view img {
-  display: block;
-  max-width: min(96rem, calc(100vw - 2rem - 2px));
-  max-height: calc(100dvh - 2rem - 2px);
-  object-fit: contain;
 }

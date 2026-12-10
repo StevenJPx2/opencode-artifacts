@@ -2,13 +2,24 @@
 // Opening adds a history entry, so the browser's back button closes it too; Escape and the close
 // button go back to the page. Zoom: the buttons, + / - / 0, or Ctrl/⌘ + wheel; the view scrolls,
 // and a mouse can drag it.
+type Media = SVGSVGElement | HTMLImageElement
+
+// Natural width and height/width ratio of a diagram or image, once known.
+function shape(media: Media): { natural: number; ratio: number } | undefined {
+  if (media instanceof HTMLImageElement) {
+    return media.naturalWidth > 0 ? { natural: media.naturalWidth, ratio: media.naturalHeight / media.naturalWidth } : undefined
+  }
+  const box = media.viewBox.baseVal
+  return box && box.width > 0 ? { natural: box.width, ratio: box.height / box.width } : undefined
+}
+
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3, 4] as const
 
 // Width in px at which the diagram fills the panel's largest view, up to twice its own size.
-function fitWidth(view: HTMLElement, svg: SVGSVGElement): number {
-  const box = svg.viewBox.baseVal
-  const natural = box && box.width > 0 ? box.width : view.clientWidth
-  const ratio = box && box.width > 0 ? box.height / box.width : 0.6
+function fitWidth(view: HTMLElement, svg: Media): number {
+  const size = shape(svg)
+  const natural = size?.natural ?? view.clientWidth
+  const ratio = size?.ratio ?? 0.6
   const style = getComputedStyle(view)
   const panel = view.parentElement
   const toolbar = panel?.querySelector<HTMLElement>(".artifact-zoom-tools")?.offsetHeight ?? 0
@@ -32,7 +43,7 @@ function zoomButton(label: string, text: string): HTMLButtonElement {
 type Zoom = { bar: HTMLElement; set: (step: number) => void; step: () => number; apply: () => void }
 const FIT = ZOOM_STEPS.indexOf(1)
 
-function makeZoom(svg: SVGSVGElement | null, base: () => number | undefined, className: string): Zoom {
+function makeZoom(svg: Media | null, base: () => number | undefined, className: string): Zoom {
   const bar = document.createElement("div")
   bar.className = className
   const zoomOut = zoomButton("Zoom out", "−")
@@ -67,15 +78,14 @@ function makeZoom(svg: SVGSVGElement | null, base: () => number | undefined, cla
 // shorter than MIN_PAGE_HEIGHT (a long left-to-right chart on a phone); it then scrolls sideways.
 // Undefined leaves the layout width alone.
 const MIN_PAGE_HEIGHT = 160
-function pageWidth(view: HTMLElement, svg: SVGSVGElement, zoomed: boolean): number | undefined {
+function pageWidth(view: HTMLElement, svg: Media, zoomed: boolean): number | undefined {
   // The width the page lays it out at, measured while no width of ours is set.
   if (!svg.hasAttribute("data-sized") || svg.dataset.layoutWidth === undefined) {
     const width = svg.hasAttribute("data-sized") ? 0 : svg.getBoundingClientRect().width
     if (width > 0) svg.dataset.layoutWidth = String(width)
   }
   const layout = Number(svg.dataset.layoutWidth) || view.clientWidth
-  const box = svg.viewBox.baseVal
-  const ratio = box && box.width > 0 ? box.height / box.width : 0
+  const ratio = svg instanceof HTMLImageElement ? 0 : (shape(svg)?.ratio ?? 0)
   if (ratio === 0 || layout * ratio >= MIN_PAGE_HEIGHT) return zoomed ? layout : undefined
   return MIN_PAGE_HEIGHT / ratio
 }
@@ -85,7 +95,7 @@ function pageWidth(view: HTMLElement, svg: SVGSVGElement, zoomed: boolean): numb
 function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
   const view = document.createElement("div")
   view.className = "artifact-zoom-view"
-  const svg = figure.querySelector<SVGSVGElement>(":scope > svg")
+  const svg = figure.querySelector<Media>(":scope > svg, :scope > img")
   if (svg) {
     figure.insertBefore(view, svg)
     view.appendChild(svg)
@@ -119,6 +129,7 @@ function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
     },
     { passive: true },
   )
+  if (svg instanceof HTMLImageElement && !svg.complete) svg.addEventListener("load", () => page.apply(), { once: true })
   page.apply()
   return { page, expanded }
 }

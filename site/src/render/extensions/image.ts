@@ -71,7 +71,7 @@ function embedLocalImage(alt: string, src: string, ctx: RenderContext): string {
   if (!hasImageSignature(mime, bytes)) return errorBlock(ctx, id, "image content does not match its file type")
 
   const caption = escapeHtml(alt)
-  return `<figure id="${escapeHtml(id)}" class="artifact-image"><img src="data:${mime};base64,${upload.data}" alt="${caption}" /><figcaption>${caption}</figcaption></figure>`
+  return `<figure id="${escapeHtml(id)}" class="artifact-image" data-zoom><img src="data:${mime};base64,${upload.data}" alt="${caption}" /><figcaption>${caption}</figcaption></figure>`
 }
 
 export const localImages: Extension = {

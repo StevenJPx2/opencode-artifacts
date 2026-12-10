@@ -51,8 +51,8 @@ html:not([data-zoom-script]) .artifact-zoom:target > figcaption,
   background: none;
 }
 /* !important beats the inline max-width Ondine puts on its SVGs. */
-html:not([data-zoom-script]) .artifact-zoom:target > svg,
-.artifact-zoom.is-open > svg {
+html:not([data-zoom-script]) .artifact-zoom:target > :is(svg, img),
+.artifact-zoom.is-open > :is(svg, img) {
   width: 100%;
   max-width: none !important;
   height: auto;
@@ -61,8 +61,8 @@ html:not([data-zoom-script]) .artifact-zoom:target > svg,
 }
 /* On phones, show the diagram at its own size and pan instead of shrinking it further. */
 @media (max-width: 40rem) {
-  html:not([data-zoom-script]) .artifact-zoom:target > svg,
-  .artifact-zoom.is-open > svg {
+  html:not([data-zoom-script]) .artifact-zoom:target > :is(svg, img),
+  .artifact-zoom.is-open > :is(svg, img) {
     width: auto;
     min-width: 100%;
     max-height: none;
@@ -148,7 +148,7 @@ html[data-zoom-script] .artifact-zoom.is-open > figcaption {
   position: static;
   padding: 0.5rem 1rem 0;
 }
-html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-view > svg {
+html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-view > :is(svg, img) {
   display: block;
   max-width: none !important;
   min-width: 0;
@@ -193,7 +193,7 @@ html[data-zoom-script] .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-v
   cursor: grab;
 }
 /* !important beats Ondine's inline max-width, as in the expanded view. */
-html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view > svg[data-sized] {
+html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view > :is(svg, img)[data-sized] {
   max-width: none !important;
 }
 .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-open {

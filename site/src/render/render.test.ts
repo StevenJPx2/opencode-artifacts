@@ -202,7 +202,7 @@ describe("artifact markdown images", () => {
     const path = join(cacheRoot, "chart.png")
     writeFileSync(path, Buffer.from(PNG, "base64"))
     const html = await renderMarkdown(`![Sales by region](${path})`)
-    expect(html).toContain(`id="image1" class="artifact-image"`)
+    expect(html).toContain(`id="image1" class="artifact-image artifact-zoom"`)
     expect(html).toContain("data:image/png;base64,")
     expect(html).toContain('alt="Sales by region"')
     expect(html).toContain("<figcaption>Sales by region</figcaption>")
