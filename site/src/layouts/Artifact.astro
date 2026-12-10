@@ -65,6 +65,7 @@ const { family, mode } = resolveTheme(theme !== undefined && isThemeName(theme) 
 <Fragment set:html={agentNote} />
 <TopBar title={title} family={family} mode={mode} dates={dates} view={view} />
 <main class="artifact"><slot /></main>
+<slot name="source" />
 <Scrollspy headings={headings} />
 <script>
   // One entry for all page chrome, bundled into a script served from /_astro.

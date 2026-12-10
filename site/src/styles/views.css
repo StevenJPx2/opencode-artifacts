@@ -200,68 +200,36 @@ html[data-view="slides"] main.artifact {
   overflow: hidden;
 }
 
-/* Outline (src/chrome/views/outline.ts): sections fold under their headings. */
-html[data-view="outline"] .artifact-rail {
-  display: none;
-}
-.artifact-outline-bar {
-  display: flex;
-  gap: 0.5ch;
-  margin: 1rem 0;
-}
-details.artifact-outline-section {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--a-border);
-}
-details.artifact-outline-section > summary {
-  display: flex;
-  align-items: baseline;
-  gap: 1ch;
-  padding: 0.35rem 0;
-  cursor: pointer;
-  list-style: none;
-}
-details.artifact-outline-section > summary::-webkit-details-marker {
-  display: none;
-}
-details.artifact-outline-section > summary::before {
-  content: "▸";
-  color: var(--a-muted);
-  flex: none;
-}
-details.artifact-outline-section[open] > summary::before {
-  content: "▾";
-}
-details.artifact-outline-section > summary > :is(h2, h3) {
-  margin: 0;
-}
-.artifact-outline-body {
-  padding: 0 0 1rem 2ch;
-}
-details.artifact-outline-section .artifact-outline-body details.artifact-outline-section:last-child {
-  border-bottom: 0;
-}
-
-/* Print (src/chrome/views/print.ts), and printing from any view. */
-html[data-view="print"]
-  :is(.artifact-rail, .artifact-strip, .artifact-copy, .artifact-wrap, .artifact-zoom-inline, .artifact-heading-anchor) {
+/* Markdown (src/chrome/views/markdown.ts): the source in place of the page. */
+html[data-view="markdown"] main.artifact > :not(.artifact-markdown),
+html[data-view="markdown"] :is(.artifact-rail, .artifact-strip) {
   display: none !important;
 }
-.artifact-print-button {
-  margin: 1rem 0;
+.artifact-markdown-bar {
+  display: flex;
+  gap: 0.5ch;
+  margin: 1rem 0 0.5rem;
 }
+.artifact-markdown-source {
+  margin: 0 0 3rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--a-border);
+  background: var(--a-surface, transparent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/* Printing from any view: the page without its controls. */
 @media print {
   .artifact-bar,
   .artifact-rail,
   .artifact-strip,
-  .artifact-print-button,
   .artifact-overlay,
   .artifact-copy,
   .artifact-wrap,
-  .artifact-heading-anchor,
-  .artifact-outline-bar {
+  .artifact-heading-anchor {
     display: none !important;
   }
   main.artifact {

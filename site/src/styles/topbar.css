@@ -220,8 +220,7 @@
 }
 html[data-view="reading"] .artifact-theme-views [data-view="reading"],
 html[data-view="slides"] .artifact-theme-views [data-view="slides"],
-html[data-view="outline"] .artifact-theme-views [data-view="outline"],
-html[data-view="print"] .artifact-theme-views [data-view="print"] {
+html[data-view="markdown"] .artifact-theme-views [data-view="markdown"] {
   display: inline-grid;
 }
 /* Views: icon, name and a line saying what it is; the checked one in the accent colour. */

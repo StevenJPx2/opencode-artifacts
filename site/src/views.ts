@@ -4,8 +4,7 @@
 export const VIEWS = {
   reading: { label: "Reading", caption: "The page as written" },
   slides: { label: "Slides", caption: "One screen at a time" },
-  outline: { label: "Outline", caption: "Headings first, open what you need" },
-  print: { label: "Print", caption: "Plain pages for paper or PDF" },
+  markdown: { label: "Markdown", caption: "The source, to copy or download" },
 } as const
 
 export type ViewName = keyof typeof VIEWS

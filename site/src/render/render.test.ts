@@ -8,8 +8,9 @@ import { remarkExtensions, type Extension, type Problem } from "./extension.ts"
 import { MAX_MERMAID_SOURCE_CHARS } from "./extensions/mermaid.ts"
 import { THEME_NAMES, isThemeName, resolveTheme } from "./theme.ts"
 
-// The page's main content, without the top bar (whose menu has icons).
-const body = (html: string): string => html.slice(html.indexOf("<main"))
+// The page's main content, without the top bar (whose menu has icons) or the Markdown source
+// embedded for the markdown view.
+const body = (html: string): string => html.slice(html.indexOf("<main"), html.indexOf("</main>"))
 
 const F = String.fromCharCode(96).repeat(3)
 const cacheRoot = mkdtempSync(join(tmpdir(), "opencode-artifacts-render-"))
@@ -149,7 +150,7 @@ ${diagram}
     expect(html).toContain("<svg")
     expect(html).toContain("ondine-flowchart")
     expect(html).toContain("</svg>")
-    expect(html).not.toContain("```mermaid")
+    expect(body(html)).not.toContain("```mermaid")
   })
 
   test("gives two fences unique ids", async () => {
@@ -271,7 +272,7 @@ describe("artifact markdown images", () => {
     const { html, problems } = await renderPage(
       '<script>alert(1)</script>\n\n<iframe src="https://example.com"></iframe>\n\nPress <kbd>K</kbd> or <embed src="x">.',
     )
-    expect(html).not.toContain("alert(1)")
+    expect(body(html)).not.toContain("alert(1)")
     expect(html).not.toContain("<iframe")
     expect(html).toContain("<kbd>K</kbd>")
     expect(problems).toEqual([
