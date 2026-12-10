@@ -200,27 +200,6 @@ html[data-view="slides"] main.artifact {
   overflow: hidden;
 }
 
-/* Markdown (src/chrome/views/markdown.ts): the source in place of the page. */
-html[data-view="markdown"] main.artifact > :not(.artifact-markdown),
-html[data-view="markdown"] :is(.artifact-rail, .artifact-strip) {
-  display: none !important;
-}
-.artifact-markdown-bar {
-  display: flex;
-  gap: 0.5ch;
-  margin: 1rem 0 0.5rem;
-}
-.artifact-markdown-source {
-  margin: 0 0 3rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--a-border);
-  background: var(--a-surface, transparent);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-
 /* Printing from any view: the page without its controls. */
 @media print {
   .artifact-bar,

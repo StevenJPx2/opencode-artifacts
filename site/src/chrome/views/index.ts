@@ -1,5 +1,4 @@
 import { DEFAULT_VIEW, viewOf, type ViewName } from "../../views.ts"
-import { markdownView } from "./markdown.ts"
 import { slidesView } from "./slides.ts"
 import type { View } from "./types.ts"
 
@@ -8,7 +7,6 @@ import type { View } from "./types.ts"
 const VIEWS: Record<ViewName, View> = {
   reading: { enter: () => {}, leave: () => {} },
   slides: slidesView(),
-  markdown: markdownView(),
 }
 
 const root = document.documentElement

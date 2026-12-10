@@ -13,7 +13,7 @@ describe("view modes", () => {
     const { url, html } = await publish("# A\n\n## B\n", { view: "slides" })
     expect(htmlTag(html)).toContain('data-view="slides"')
     expect(htmlTag(html)).toContain('data-page-view="slides"')
-    expect(htmlTag(await (await fetch(url + "?view=markdown")).text())).toContain('data-view="markdown"')
+    expect(htmlTag(await (await fetch(url + "?view=slides")).text())).toContain('data-view="slides"')
   })
 
   test("an unknown view is ignored", async () => {

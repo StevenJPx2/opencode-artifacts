@@ -219,8 +219,7 @@
   display: none;
 }
 html[data-view="reading"] .artifact-theme-views [data-view="reading"],
-html[data-view="slides"] .artifact-theme-views [data-view="slides"],
-html[data-view="markdown"] .artifact-theme-views [data-view="markdown"] {
+html[data-view="slides"] .artifact-theme-views [data-view="slides"] {
   display: inline-grid;
 }
 /* Views: icon, name and a line saying what it is; the checked one in the accent colour. */

@@ -17,7 +17,7 @@ export function checkTitle(title: string): void {
 export const publishTool = {
   name: "artifact_publish",
   description:
-    "Publish a Markdown artifact (a markdown string or a .md file) as a styled web page. Markdown supports mermaid fences for diagrams and charts (pie, xychart-beta, sankey, radar and more) and local images by absolute path. theme picks the starting palette; view the starting view (reading, slides, markdown). The result's problems lists blocks that failed to render (line, block, message); fix them with artifact_edit. Load the artifacts skill for the full authoring guide.",
+    "Publish a Markdown artifact (a markdown string or a .md file) as a styled web page. Markdown supports mermaid fences for diagrams and charts (pie, xychart-beta, sankey, radar and more) and local images by absolute path. theme picks the starting palette; view the starting view (reading or slides). The result's problems lists blocks that failed to render (line, block, message); fix them with artifact_edit. Load the artifacts skill for the full authoring guide.",
   input: {
     type: "object",
     properties: {
