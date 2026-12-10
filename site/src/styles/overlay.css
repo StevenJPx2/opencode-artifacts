@@ -27,9 +27,18 @@
   right: 0.5rem;
 }
 
-/* The pager: ‹ segments ›, small; bigger targets on touch. */
+/* The pager: ‹ segments ›, small; bigger targets on touch. --a-pager-height is its full height,
+   for boxes that keep a strip free for it. */
+:root {
+  --a-pager-button: 1.25rem;
+  --a-pager-height: calc(var(--a-pager-button) + 6px);
+}
+@media (pointer: coarse) {
+  :root {
+    --a-pager-button: 2rem;
+  }
+}
 .artifact-pager {
-  --pager-button: 1.25rem;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -40,8 +49,8 @@
 .artifact-pager button {
   display: grid;
   place-items: center;
-  width: var(--pager-button);
-  height: var(--pager-button);
+  width: var(--a-pager-button);
+  height: var(--a-pager-button);
   padding: 0;
   font: inherit;
   font-size: 0.85rem;
@@ -88,9 +97,6 @@
   display: block;
 }
 @media (pointer: coarse) {
-  .artifact-pager {
-    --pager-button: 2rem;
-  }
   .artifact-pager svg {
     width: 12px;
     height: 12px;

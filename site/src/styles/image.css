@@ -46,6 +46,10 @@ html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) .artifact-zoo
 .artifact-carousel::-webkit-scrollbar {
   display: none;
 }
+/* A strip under the images and captions keeps the pager clear of them (src/styles/overlay.css). */
+.artifact-carousel {
+  padding-bottom: calc(var(--a-pager-height) + 0.5rem);
+}
 .artifact-carousel.is-dragging {
   scroll-snap-type: none;
   cursor: grabbing;
