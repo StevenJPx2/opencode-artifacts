@@ -30,8 +30,10 @@ function switchTo(name: ViewName): void {
   else url.searchParams.set("view", name)
   history.replaceState(history.state, "", url)
   VIEWS[name].enter(main)
+  root.dataset.viewReady = ""
   scrollTo(0, 0)
 }
 
 if (main) VIEWS[active].enter(main)
+root.dataset.viewReady = ""
 group?.addEventListener("valuechange", (event) => switchTo(viewOf((event as CustomEvent<{ value: string }>).detail.value)))

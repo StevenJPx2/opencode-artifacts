@@ -1,3 +1,16 @@
+/* A page opened in another view stays hidden until its script has laid it out, so it doesn't
+   flash as the reading page first (src/chrome/views/index.ts sets data-view-ready). If the script
+   never runs, the page shows after a moment anyway. */
+html:not([data-view="reading"]):not([data-view-ready]) main.artifact {
+  visibility: hidden;
+  animation: artifact-reveal 0s 2s forwards;
+}
+@keyframes artifact-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
 /* Slides (src/chrome/views/slides.ts, layout.ts): one screen per slide under the top bar. */
 html[data-view="slides"] .artifact-rail,
 html[data-view="slides"] .artifact-strip,
@@ -65,6 +78,14 @@ html[data-view="slides"] main.artifact {
   max-width: 100% !important;
   height: auto;
   max-height: calc(100dvh - var(--a-bar-height, 2.5rem) - 12rem);
+  margin: 0 auto;
+}
+/* A picture under a few lines of text shrinks to the room left. */
+.artifact-slide-body.is-stacked .artifact-zoom:not(.is-open) .artifact-zoom-view > :is(svg, img) {
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto;
+  max-height: calc(100dvh - var(--a-bar-height, 2.5rem) - 16rem);
   margin: 0 auto;
 }
 @media (min-width: 60rem) {

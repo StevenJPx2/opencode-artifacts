@@ -41,7 +41,7 @@ function isHeading(block: Element): boolean {
 // Fills a slide's body: headings at the top, then either one column or text beside pictures.
 function fill(body: HTMLElement, blocks: Element[]): void {
   body.replaceChildren()
-  body.classList.remove("is-split")
+  body.classList.remove("is-split", "is-stacked")
   const lead: Element[] = []
   let rest = blocks
   while (rest[0] && isHeading(rest[0]) && rest[0].tagName !== "H3") {
@@ -67,6 +67,63 @@ function fill(body: HTMLElement, blocks: Element[]): void {
   for (const block of media) right.appendChild(block)
   add(columns, left, right)
   body.appendChild(columns)
+  balance(body, columns, left, right, rest)
+}
+
+// Text and pictures share the width so neither side dwarfs the other: the split whose columns end
+// closest in height wins. A few lines of text beside a big picture go above it instead.
+const SPLITS = ["2fr 3fr", "1fr 1fr", "3fr 2fr"]
+const STACK_BELOW = 0.5
+const MIN_STACKED_PX = 200
+
+function balance(body: HTMLElement, columns: HTMLElement, left: HTMLElement, right: HTMLElement, rest: Element[]): void {
+  const slide = body.parentElement
+  if (!slide) return
+  let best = { split: SPLITS[0] ?? "", score: Infinity, text: 0, media: 0 }
+  for (const split of SPLITS) {
+    columns.style.gridTemplateColumns = split
+    const text = left.offsetHeight
+    const media = right.offsetHeight
+    const score = Math.abs(text - media) / Math.max(text, media, 1) + (overflows(slide) ? 10 : 0)
+    if (score < best.score) best = { split, score, text, media }
+  }
+  columns.style.gridTemplateColumns = best.split
+  if (best.text >= STACK_BELOW * best.media) return
+  columns.remove()
+  body.classList.remove("is-split")
+  body.classList.add("is-stacked")
+  for (const block of rest) body.appendChild(block)
+  // The picture gives up the height the slide is over by, down to MIN_STACKED_PX.
+  const picture = rest
+    .find((block) => block.matches(".artifact-zoom"))
+    ?.querySelector<HTMLElement | SVGElement>(".artifact-zoom-view > :is(svg, img)")
+  const over = slide.scrollHeight - slide.clientHeight
+  if (picture && over > 0) {
+    const height = picture.getBoundingClientRect().height - over - 4
+    if (height >= MIN_STACKED_PX) picture.style.maxHeight = height + "px"
+  }
+  if (!overflows(slide)) return
+  picture?.style.removeProperty("max-height")
+  body.classList.remove("is-stacked")
+  for (const block of rest) (isMedia(block) ? right : left).appendChild(block)
+  body.appendChild(columns)
+  body.classList.add("is-split")
+}
+
+const FILL_BEFORE_BREAK = 0.4
+
+// A part's blocks in pieces: a heading stays with the block after it, and on wide screens a
+// picture with the text before it (they sit side by side).
+function piecesOf(part: Element[]): Element[][] {
+  const pieces: Element[][] = []
+  for (const block of part) {
+    const last = pieces.at(-1)
+    if (last && last.length === 1 && last[0] && isHeading(last[0])) last.push(block)
+    else if (last && isMedia(block) && matchMedia(WIDE).matches && !last.some(isMedia)) last.push(block)
+    else if (last && block.matches(".artifact-zoom") && last.at(-1)?.matches(".artifact-zoom-anchor")) last.push(block)
+    else pieces.push([block])
+  }
+  return pieces
 }
 
 function makeSlide(): { slide: HTMLElement; body: HTMLElement } {
@@ -108,8 +165,9 @@ export function layOut(deck: HTMLElement, section: Element[], cover: boolean): H
     deck.appendChild(current.slide)
     blocks = title ? [continued(title)] : []
   }
-  const fresh = (): boolean =>
-    blocks.length === 0 || (blocks.length === 1 && blocks[0]?.classList.contains("artifact-slide-continued") === true)
+  // A slide holding only headings so far takes whatever comes next, so no slide is left with
+  // just a title.
+  const fresh = (): boolean => blocks.every(isHeading)
   let guard = 0
   while (queue.length > 0) {
     // Every pass places or splits something; the cap only guards against a layout that never settles.
@@ -123,21 +181,17 @@ export function layOut(deck: HTMLElement, section: Element[], cover: boolean): H
     }
     if (!fresh()) {
       fill(current.body, blocks)
-      start()
-      queue.unshift(part)
+      // A slide still mostly empty takes the start of the next part rather than ending early.
+      const pieces = part.length > 1 && current.body.offsetHeight < FILL_BEFORE_BREAK * current.slide.clientHeight ? piecesOf(part) : []
+      if (pieces.length > 1) queue.unshift(...pieces)
+      else {
+        start()
+        queue.unshift(part)
+      }
       continue
     }
     if (part.length > 1) {
-      const pieces: Element[][] = []
-      for (const block of part) {
-        const last = pieces.at(-1)
-        // A heading stays with the block after it, and a picture with the text before it (they
-        // sit side by side on wide screens).
-        if (last && last.length === 1 && last[0] && isHeading(last[0])) last.push(block)
-        else if (last && isMedia(block) && matchMedia(WIDE).matches && !last.some(isMedia)) last.push(block)
-        else if (last && block.matches(".artifact-zoom") && last.at(-1)?.matches(".artifact-zoom-anchor")) last.push(block)
-        else pieces.push([block])
-      }
+      const pieces = piecesOf(part)
       if (pieces.length > 1) {
         fill(current.body, blocks)
         queue.unshift(...pieces)

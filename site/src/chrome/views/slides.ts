@@ -206,6 +206,8 @@ export function slidesView(): View {
       for (const undoing of undo) undoing()
       undo = []
       for (const mark of Array.from(main.querySelectorAll(".artifact-slide-part"))) mark.remove()
+      for (const picture of Array.from(main.querySelectorAll<HTMLElement | SVGElement>(".artifact-zoom-view > :is(svg, img)")))
+        picture.style.removeProperty("max-height")
       for (const node of original) main.appendChild(node)
       main.querySelector(".artifact-deck")?.remove()
       if (location.hash.startsWith("#slide-")) history.replaceState(history.state, "", location.pathname + location.search)

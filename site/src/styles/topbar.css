@@ -225,7 +225,9 @@ html[data-view="print"] .artifact-theme-views [data-view="print"] {
   display: inline-grid;
 }
 /* Views: icon, name and a line saying what it is; the checked one in the accent colour. */
+/* Icons line up with the name, the first line. */
 .artifact-theme-menu ui-menu-radio-item.artifact-menu-view {
+  align-items: flex-start;
   gap: 1.25ch;
   padding: 0.4rem 1.5ch;
 }
@@ -281,4 +283,7 @@ html[data-view="print"] .artifact-theme-views [data-view="print"] {
 }
 .artifact-theme-menu ui-menu-radio-item.artifact-menu-mode[data-checked] small {
   color: var(--a-accent);
+}
+.artifact-menu-view > .artifact-icon {
+  height: 1.3em;
 }
