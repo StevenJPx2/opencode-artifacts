@@ -1,6 +1,7 @@
-/* Slides (src/chrome/views/slides.ts): one screen per slide under the top bar, the rest hidden. */
+/* Slides (src/chrome/views/slides.ts, layout.ts): one screen per slide under the top bar. */
 html[data-view="slides"] .artifact-rail,
-html[data-view="slides"] .artifact-strip {
+html[data-view="slides"] .artifact-strip,
+html[data-view="slides"] main.artifact > hr {
   display: none;
 }
 html[data-view="slides"] main.artifact {
@@ -11,6 +12,7 @@ html[data-view="slides"] main.artifact {
 .artifact-deck {
   position: relative;
   height: calc(100dvh - var(--a-bar-height, 2.5rem));
+  background: var(--a-bg);
 }
 .artifact-slide {
   height: 100%;
@@ -21,24 +23,158 @@ html[data-view="slides"] main.artifact {
 .artifact-slide[hidden] {
   display: none;
 }
+/* Content starts at the top like a document; only the cover sits in the middle. */
 .artifact-slide-body {
   box-sizing: border-box;
-  width: min(100%, 60rem);
-  margin: auto;
+  width: min(100%, 72rem);
+  margin: 0 auto auto;
   padding: 2rem 1.5rem calc(var(--a-pager-height) + 2rem);
 }
 .artifact-slide-body > h2:first-child {
   margin-top: 0;
   font-size: 1.75rem;
 }
+.artifact-slide-part {
+  color: var(--a-muted);
+  font-weight: normal;
+}
 .artifact-slide.is-cover .artifact-slide-body {
-  text-align: center;
+  margin: auto;
 }
 .artifact-slide.is-cover h1 {
   font-size: 2.5rem;
 }
+.artifact-slide.is-centred .artifact-slide-body {
+  text-align: center;
+}
+/* Text beside pictures on wide screens. */
+.artifact-slide-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 2rem;
+  align-items: start;
+}
+.artifact-slide-text > :first-child,
+.artifact-slide-aside > :first-child {
+  margin-top: 0;
+}
+/* Pictures beside text shrink to the screen's height; zooming them still works in the expanded view.
+   !important beats the widths the page zoom sets inline. */
+.artifact-slide-aside .artifact-zoom:not(.is-open) .artifact-zoom-view > :is(svg, img) {
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto;
+  max-height: calc(100dvh - var(--a-bar-height, 2.5rem) - 12rem);
+  margin: 0 auto;
+}
 @media (min-width: 60rem) {
   .artifact-slide-body {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
   }
+}
+
+/* Progress along the top, tools bottom-left, pager bottom-right. */
+.artifact-deck-progress {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 2;
+  height: 2px;
+  width: 100%;
+  background: var(--a-accent);
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.artifact-deck-tools {
+  display: flex;
+  gap: 2px;
+  opacity: 0.4;
+  transition: opacity 150ms ease;
+}
+.artifact-deck-tools:is(:hover, :focus-within) {
+  opacity: 1;
+}
+.artifact-deck-tools .artifact-zoom-button {
+  min-width: var(--a-pager-height);
+  height: var(--a-pager-height);
+  padding: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .artifact-deck-progress {
+    transition: none;
+  }
+}
+
+/* Layers over the deck: overview, keys, black screen. */
+.artifact-deck-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: auto;
+  background: var(--a-bg);
+}
+.artifact-deck-layer[hidden] {
+  display: none;
+}
+.artifact-deck-black {
+  background: #000;
+  cursor: none;
+}
+.artifact-deck-help {
+  padding: 2rem;
+  background: color-mix(in oklab, var(--a-bg) 92%, transparent);
+}
+.artifact-deck-help dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 2rem;
+}
+.artifact-deck-help dt {
+  color: var(--a-accent);
+}
+.artifact-deck-help dd {
+  margin: 0;
+}
+.artifact-deck-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  align-content: start;
+}
+.artifact-deck-tile {
+  position: relative;
+  padding: 0;
+  font: inherit;
+  color: var(--a-muted);
+  background: none;
+  border: 1px solid var(--a-border);
+  cursor: pointer;
+  text-align: left;
+}
+.artifact-deck-tile[aria-current] {
+  border-color: var(--a-accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .artifact-deck-tile:hover {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+  }
+}
+.artifact-deck-tile > span {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.25rem;
+  font-size: 0.8rem;
+}
+.artifact-deck-tile-frame {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+.artifact-deck-tile-frame > .artifact-slide {
+  width: 400%;
+  height: 400%;
+  transform: scale(0.25);
+  transform-origin: 0 0;
+  overflow: hidden;
 }
