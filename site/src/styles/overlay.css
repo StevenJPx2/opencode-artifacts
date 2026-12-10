@@ -1,0 +1,110 @@
+/* Controls over a box (src/chrome/overlay.ts): one layer, a slot per corner, controls side by side. */
+.artifact-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.artifact-overlay-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.5ch;
+}
+.artifact-overlay-slot > * {
+  pointer-events: auto;
+}
+.artifact-overlay-slot[data-corner^="top"] {
+  top: 0.5rem;
+}
+.artifact-overlay-slot[data-corner^="bottom"] {
+  bottom: 0.5rem;
+}
+.artifact-overlay-slot[data-corner$="left"] {
+  left: 0.5rem;
+}
+.artifact-overlay-slot[data-corner$="right"] {
+  right: 0.5rem;
+}
+
+/* The pager: ‹ segments ›, small; bigger targets on touch. */
+.artifact-pager {
+  --pager-button: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: color-mix(in oklab, var(--a-bg) 80%, transparent);
+  border: 1px solid var(--a-border);
+}
+.artifact-pager button {
+  display: grid;
+  place-items: center;
+  width: var(--pager-button);
+  height: var(--pager-button);
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--a-fg);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.artifact-pager button:disabled {
+  color: var(--a-border-strong);
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .artifact-pager button:hover:not(:disabled) {
+    background-image: linear-gradient(var(--a-hover), var(--a-hover));
+    color: var(--a-hover-fg);
+  }
+}
+.artifact-pager-segments {
+  display: flex;
+  gap: 3px;
+  padding: 0 3px;
+}
+.artifact-pager-segments i {
+  width: 8px;
+  height: 3px;
+  background: color-mix(in oklab, var(--a-fg) 30%, transparent);
+  transition:
+    width 250ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 250ms ease;
+}
+.artifact-pager-segments i.is-current {
+  width: 20px;
+  background: var(--a-accent);
+}
+.artifact-pager-count {
+  padding: 0 0.5ch;
+  font-size: 0.8rem;
+  color: var(--a-muted);
+  font-variant-numeric: tabular-nums;
+}
+.artifact-pager svg {
+  display: block;
+}
+@media (pointer: coarse) {
+  .artifact-pager {
+    --pager-button: 2rem;
+  }
+  .artifact-pager svg {
+    width: 12px;
+    height: 12px;
+  }
+  .artifact-pager-segments i {
+    width: 10px;
+    height: 4px;
+  }
+  .artifact-pager-segments i.is-current {
+    width: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .artifact-pager-segments i {
+    transition: none;
+  }
+}

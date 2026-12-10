@@ -1,3 +1,5 @@
+import { addOverlayControl, makePager } from "./overlay.ts"
+
 // Opens and closes the expanded view of diagrams: a panel over the dimmed page with zoom controls.
 // Opening adds a history entry, so the browser's back button closes it too; Escape and the close
 // button go back to the page. Zoom: the buttons, + / - / 0, or Ctrl/⌘ + wheel; the view scrolls,
@@ -21,7 +23,7 @@ function fitWidth(view: HTMLElement, svg: Media): number {
   const natural = size?.natural ?? view.clientWidth
   const ratio = size?.ratio ?? 0.6
   const style = getComputedStyle(view)
-  const panel = view.parentElement
+  const panel = view.closest<HTMLElement>(".artifact-zoom")
   const toolbar =
     (panel?.querySelector<HTMLElement>(".artifact-zoom-tools")?.offsetHeight ?? 0) +
     (panel?.querySelector<HTMLElement>(":scope > .artifact-zoom-thumbs")?.offsetHeight ?? 0)
@@ -95,11 +97,15 @@ function pageWidth(view: HTMLElement, svg: Media, zoomed: boolean): number | und
 // Wraps the diagram in a scrolling view and gives it two sets of zoom controls: one in its corner
 // on the page, one in the expanded view's toolbar. Each keeps its own level.
 function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
+  // The stage holds the scrolling view and, over it, the layer of controls (src/chrome/overlay.ts).
+  const stage = document.createElement("div")
+  stage.className = "artifact-zoom-stage"
   const view = document.createElement("div")
   view.className = "artifact-zoom-view"
+  stage.appendChild(view)
   const svg = figure.querySelector<Media>(":scope > svg, :scope > img")
   if (svg) {
-    figure.insertBefore(view, svg)
+    figure.insertBefore(stage, svg)
     view.appendChild(svg)
   }
   addDrag(view)
@@ -114,7 +120,7 @@ function addTools(figure: HTMLElement): { page: Zoom; expanded: Zoom } {
   document.addEventListener("pointerdown", (event) => {
     if (!page.bar.contains(event.target as Node)) page.bar.removeAttribute("data-active")
   })
-  figure.appendChild(page.bar)
+  addOverlayControl(stage, matchMedia("(hover: hover) and (pointer: fine)").matches ? "top-right" : "bottom-right", page.bar)
 
   const expanded = makeZoom(svg, () => (svg ? fitWidth(view, svg) : undefined), "artifact-zoom-tools")
   const closeLink = figure.querySelector(".artifact-zoom-close")
@@ -227,19 +233,11 @@ if (figures.length > 0) {
       const zoom = zooms.get(member)
       const tools = zoom?.expanded.bar
       if (!zoom || !tools) continue
-      const previous = zoomButton("Previous", "‹")
-      const count = document.createElement("span")
-      count.className = "artifact-zoom-count"
-      count.textContent = members.indexOf(member) + 1 + " / " + members.length
-      const next = zoomButton("Next", "›")
-      previous.disabled = member === members[0]
-      next.disabled = member === members[members.length - 1]
-      previous.addEventListener("click", () => go(member, -1))
-      next.addEventListener("click", () => go(member, 1))
-      const nav = document.createElement("div")
-      nav.className = "artifact-zoom-nav"
-      for (const part of [previous, count, next]) nav.appendChild(part)
-      tools.insertBefore(nav, tools.querySelector(".artifact-zoom-close"))
+      const pager = makePager(members.length, (by) => go(member, by))
+      pager.set(members.indexOf(member))
+      pager.element.classList.add("artifact-zoom-pager")
+      const stage = member.querySelector<HTMLElement>(".artifact-zoom-stage")
+      if (stage) addOverlayControl(stage, "bottom-right", pager.element)
       const view = member.querySelector<HTMLElement>(".artifact-zoom-view")
       let start: { x: number; y: number } | undefined
       view?.addEventListener(

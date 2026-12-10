@@ -13,10 +13,10 @@
 }
 /* Images open in the diagrams' expanded view (src/chrome/images.ts, lightbox.ts) but have no zoom
    controls on the page; a click opens them. */
-html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) > .artifact-zoom-inline {
+html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) .artifact-zoom-inline {
   display: none;
 }
-html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) > .artifact-zoom-view {
+html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) .artifact-zoom-view {
   padding-bottom: 0;
 }
 .artifact-image.is-inline:not(.is-open) {
@@ -24,31 +24,51 @@ html[data-zoom-script] .artifact-image.artifact-zoom:not(.is-open) > .artifact-z
   margin: 0;
   vertical-align: middle;
 }
-.artifact-image.is-inline:not(.is-open) > .artifact-zoom-view {
+.artifact-image.is-inline:not(.is-open) .artifact-zoom-view {
   display: inline;
   padding: 0;
 }
-/* Images side by side in the Markdown: one at a time, swiped or stepped (src/chrome/carousel.ts). */
+/* Images side by side in the Markdown (src/chrome/carousel.ts): a row with the next one peeking in.
+   The row is as tall as its tallest image; shorter ones are centred. */
+.artifact-carousel-box {
+  position: relative;
+  margin: 1.25rem 0;
+}
 .artifact-carousel {
   display: flex;
-  align-items: center;
-  margin: 1.25rem 0 0;
+  gap: 0.75rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
+  background: var(--a-surface);
 }
-.artifact-carousel > figure,
+.artifact-carousel::-webkit-scrollbar {
+  display: none;
+}
+.artifact-carousel.is-dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
 .artifact-carousel-slide {
-  flex: 0 0 100%;
+  flex: 0 0 85%;
   min-width: 0;
-  margin: 0;
-  scroll-snap-align: center;
-}
-.artifact-carousel-nav {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  gap: 0.5ch;
-  margin: 0.5rem 0 1.25rem;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.artifact-carousel-slide:only-child {
+  flex-basis: 100%;
+}
+.artifact-carousel .artifact-image {
+  margin: 0;
+  padding: 0.5rem 0;
+}
+.artifact-carousel .artifact-zoom:not(.is-open) .artifact-zoom-view img {
+  width: auto;
+  max-height: min(70vh, 32rem);
+  -webkit-user-drag: none;
 }

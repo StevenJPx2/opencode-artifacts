@@ -90,6 +90,12 @@ html[data-zoom-script] .artifact-zoom.is-open {
   border: 1px solid var(--a-border-strong);
   box-shadow: 0 0 0 100vmax color-mix(in oklab, var(--a-bg) 80%, transparent);
 }
+html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-view {
   flex: 1;
   min-height: 0;
@@ -163,11 +169,15 @@ html[data-zoom-script] .artifact-zoom.is-open .artifact-zoom-view > :is(svg, img
 .artifact-zoom-inline {
   display: none;
 }
-html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  z-index: 2;
+.artifact-zoom-stage {
+  position: relative;
+}
+/* The page's zoom row and a gallery's pager show only where they belong. */
+.artifact-zoom.is-open .artifact-zoom-inline,
+.artifact-zoom:not(.is-open) .artifact-zoom-pager {
+  display: none;
+}
+html[data-zoom-script] .artifact-zoom:not(.is-open) .artifact-zoom-inline {
   display: flex;
   gap: 0.5ch;
   opacity: 0.4;
@@ -175,25 +185,25 @@ html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
 }
 /* Faded until used: pressing a control brings the row to full strength, and touching the diagram
    or anything else on the page fades it again (src/chrome/lightbox.ts sets data-active). */
-html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline:is([data-active], :focus-within) {
+html[data-zoom-script] .artifact-zoom:not(.is-open) .artifact-zoom-inline:is([data-active], :focus-within) {
   opacity: 1;
 }
 @media (hover: hover) and (pointer: fine) {
-  html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline:hover {
+  html[data-zoom-script] .artifact-zoom:not(.is-open) .artifact-zoom-inline:hover {
     opacity: 1;
   }
 }
 /* The controls sit in their own strip under the diagram, so they never cover it. */
-html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view {
+html[data-zoom-script] .artifact-zoom:not(.is-open) .artifact-zoom-view {
   padding-bottom: 2.75rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
-html[data-zoom-script] .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-view {
+html[data-zoom-script] .artifact-zoom.is-zoomed:not(.is-open) .artifact-zoom-view {
   cursor: grab;
 }
 /* !important beats Ondine's inline max-width, as in the expanded view. */
-html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view > :is(svg, img)[data-sized] {
+html[data-zoom-script] .artifact-zoom:not(.is-open) .artifact-zoom-view > :is(svg, img)[data-sized] {
   max-width: none !important;
 }
 .artifact-zoom.is-zoomed:not(.is-open) > .artifact-zoom-open {
@@ -203,37 +213,22 @@ html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view > :is(
 /* Mouse: the controls float over the diagram's top-right corner and show while it's hovered,
    faded until the controls themselves are hovered; no strip is kept under it. */
 @media (hover: hover) and (pointer: fine) {
-  html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline {
-    top: 0.5rem;
-    right: 0.5rem;
-    bottom: auto;
+  html[data-zoom-script] .artifact-zoom:not(.is-open) .artifact-zoom-inline {
     opacity: 0;
   }
-  html[data-zoom-script] .artifact-zoom:not(.is-open):hover > .artifact-zoom-inline {
+  html[data-zoom-script] .artifact-zoom:not(.is-open):hover .artifact-zoom-inline {
     opacity: 0.4;
   }
-  html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-inline:is(:hover, :focus-within) {
+  html[data-zoom-script] .artifact-zoom:not(.is-open) .artifact-zoom-inline:is(:hover, :focus-within) {
     opacity: 1;
   }
-  html[data-zoom-script] .artifact-zoom:not(.is-open) > .artifact-zoom-view {
+  html[data-zoom-script] .artifact-zoom:not(.is-open) .artifact-zoom-view {
     padding-bottom: 0;
   }
 }
 
-/* Galleries: ‹ n / N › in the toolbar and a row of thumbnails under the item (src/chrome/lightbox.ts). */
-.artifact-zoom-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.5ch;
-  margin-left: 1ch;
-}
-.artifact-zoom-count,
-.artifact-carousel-count {
-  min-width: 5ch;
-  text-align: center;
-  color: var(--a-muted);
-  font-variant-numeric: tabular-nums;
-}
+/* Galleries: a pager over the view's bottom-right corner (src/chrome/overlay.ts) and a row of
+   thumbnails under the item (src/chrome/lightbox.ts). */
 .artifact-zoom-thumbs {
   display: none;
 }
